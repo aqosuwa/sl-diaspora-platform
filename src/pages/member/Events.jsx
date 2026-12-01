@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext";
 import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
+import PageHeader from "../../components/PageHeader";
 
 const FILTERS = ["All", "United Kingdom", "Sierra Leone"];
 
@@ -19,23 +20,25 @@ export default function Events() {
   const news = [...state.news].sort((a, b) => new Date(b.date) - new Date(a.date));
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="font-serif text-3xl font-bold text-charcoal">Events & News</h1>
-      <p className="mt-1 text-sm text-muted">
-        Community events in the UK and back home in Sierra Leone, plus Commission announcements.
-      </p>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+      <PageHeader
+        icon="calendar"
+        eyebrow="What's on"
+        title="Events & News"
+        sub="Community events in the UK and back home in Sierra Leone, plus Commission announcements."
+      />
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-5">
+      <div className="mt-6 grid gap-8 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-serif text-lg font-semibold text-charcoal">Upcoming Events</h2>
-            <div className="flex gap-1 rounded-lg bg-black/5 p-1">
+            <div className="flex gap-1 rounded-full bg-white p-1 ring-1 ring-green-dark/[0.06]">
               {FILTERS.map((f) => (
                 <button
                   key={f}
                   onClick={() => setCountryFilter(f)}
-                  className={`rounded-md px-3 py-1 text-xs font-medium transition ${
-                    countryFilter === f ? "bg-white text-green shadow-sm" : "text-muted hover:text-charcoal"
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    countryFilter === f ? "bg-green-dark text-white" : "text-muted hover:text-charcoal"
                   }`}
                 >
                   {f === "United Kingdom" ? "UK" : f}

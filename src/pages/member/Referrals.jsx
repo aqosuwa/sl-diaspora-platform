@@ -7,6 +7,7 @@ import EmptyState from "../../components/EmptyState";
 import Modal from "../../components/Modal";
 import Icon from "../../components/Icon";
 import { Field, Select, Textarea } from "../../components/FormField";
+import PageHeader from "../../components/PageHeader";
 
 export default function Referrals() {
   const { state, actions, currentMember } = useApp();
@@ -34,26 +35,18 @@ export default function Referrals() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl font-bold text-charcoal">Confidential Referrals</h1>
-          <p className="mt-1 text-sm text-muted">
-            Request a trusted, verified professional. Visible only to you and Commission caseworkers.
-          </p>
-        </div>
-        <button
-          onClick={() => setOpen(true)}
-          className="btn-primary"
-        >
-          + New Request
-        </button>
-      </div>
-
-      <div className="mt-6 flex items-center gap-2.5 rounded-lg bg-blue/10 px-4 py-3 text-sm text-blue-dark">
-        <Icon name="lock" size={16} />
-        Your referral requests are confidential. Other members never see them.
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+      <PageHeader
+        icon="shieldCheck"
+        eyebrow="Confidential"
+        title="Confidential Referrals"
+        sub="Request a trusted, verified professional. Visible only to you and Commission caseworkers."
+        action={{ label: "+ New request", onClick: () => setOpen(true) }}
+      >
+        <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3.5 py-1.5 text-xs font-medium text-white/80 ring-1 ring-white/12">
+          <Icon name="lock" size={13} /> Other members never see your requests.
+        </span>
+      </PageHeader>
 
       <div className="mt-6 space-y-4">
         {myReferrals.length === 0 ? (

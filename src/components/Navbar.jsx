@@ -22,9 +22,11 @@ const publicLinks = [
   { to: "/events", label: "Events" },
 ];
 
-const linkClass = ({ isActive }) =>
-  `tab-link whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition ${
-    isActive ? "active bg-green-50 text-green" : "text-ink/70 hover:bg-black/[0.04] hover:text-ink"
+const linkClass = (dark) => ({ isActive }) =>
+  `tab-link whitespace-nowrap rounded-full px-3 py-1.5 text-[13.5px] font-medium transition ${
+    dark
+      ? isActive ? "active bg-white/10 text-white" : "text-white/70 hover:text-white"
+      : isActive ? "active bg-green-50 text-green" : "text-ink/65 hover:bg-black/[0.04] hover:text-ink"
   }`;
 
 const mobileLinkClass = ({ isActive }) =>
@@ -85,6 +87,7 @@ export default function Navbar() {
     ? [{ to: "/admin", label: "Commission desk" }]
     : publicLinks;
   const initial = currentMember ? currentMember.fullName.trim()[0] : "A";
+  const dark = location.pathname === "/";
 
   return (
     <header className="sticky top-0 z-40">
@@ -93,17 +96,17 @@ export default function Navbar() {
         <span className="s2" />
         <span className="s3" />
       </div>
-      <div className="border-b border-green-dark/10 bg-white/90 backdrop-blur-xl">
+      <div className={dark ? "border-b border-white/[0.07] bg-night text-white" : "border-b border-green-dark/[0.07] bg-white/85 backdrop-blur-xl"}>
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Link to="/" className="flex min-w-0 flex-shrink-0 items-center gap-3">
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green to-green-dark text-gold shadow-card">
-              <Icon name="shield" size={19} />
+            <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl text-gold ${dark ? "bg-white/10 ring-1 ring-white/15" : "bg-gradient-to-br from-green to-green-dark shadow-card"}`}>
+              <Icon name="shield" size={18} />
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block whitespace-nowrap font-display text-[17px] font-extrabold tracking-tight text-green-dark">
+              <span className={`block whitespace-nowrap font-display text-[16.5px] font-semibold tracking-tight ${dark ? "text-white" : "text-green-dark"}`}>
                 Diaspora Connect
               </span>
-              <span className="hidden whitespace-nowrap text-[11px] font-medium text-muted min-[430px]:block">
+              <span className={`hidden whitespace-nowrap text-[11px] font-medium min-[430px]:block ${dark ? "text-white/55" : "text-muted"}`}>
                 Sierra Leone High Commission, UK
               </span>
             </span>
@@ -111,7 +114,7 @@ export default function Navbar() {
 
           <nav className="ml-6 hidden items-center gap-0.5 lg:flex" aria-label="Main">
             {links.map((l) => (
-              <NavLink key={l.to} to={l.to} end={l.to === "/admin" || l.to === "/master"} className={linkClass}>
+              <NavLink key={l.to} to={l.to} end={l.to === "/admin" || l.to === "/master"} className={linkClass(dark)}>
                 {l.label}
               </NavLink>
             ))}
@@ -128,7 +131,7 @@ export default function Navbar() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search services"
-                  className="w-44 rounded-full border-[1.5px] border-green-dark/10 bg-cream py-2 pl-9 pr-3 text-sm outline-none transition focus:w-56 focus:border-green focus:bg-white"
+                  className={`w-44 rounded-full border py-2 pl-9 pr-3 text-sm outline-none transition focus:w-56 ${dark ? "border-white/15 bg-white/5 text-white placeholder:text-white/50 focus:border-white/40" : "border-green-dark/10 bg-cream focus:border-green focus:bg-white"}`}
                 />
               </label>
             </form>
@@ -136,7 +139,7 @@ export default function Navbar() {
             {currentMember && (
               <Link
                 to="/profile"
-                className="hidden items-center gap-2 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-sm font-semibold text-ink hover:bg-black/[0.04] sm:flex"
+                className={`hidden items-center gap-2 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-sm font-semibold sm:flex ${dark ? "text-white hover:bg-white/10" : "text-ink hover:bg-black/[0.04]"}`}
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-sm font-bold text-green-dark">
                   {initial}
@@ -147,34 +150,34 @@ export default function Navbar() {
             {(currentMember || isAdmin) && (
               <button
                 onClick={handleLogout}
-                className="whitespace-nowrap rounded-full border-[1.5px] border-green-dark/15 px-4 py-2 text-sm font-semibold text-green-dark transition hover:border-green hover:bg-green-50"
+                className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${dark ? "border-white/20 text-white hover:bg-white/10" : "border-green-dark/15 text-green-dark hover:border-green hover:bg-green-50"}`}
               >
                 <span>Log out<span className="hidden sm:inline">{isAdmin ? " of staff" : ""}</span></span>
               </button>
             )}
             {!currentMember && !isAdmin && (
               <>
-                <Link to="/login" className="hidden px-3 py-2 text-sm font-semibold text-ink/80 hover:text-green sm:inline">
+                <Link to="/login" className={`hidden px-3 py-2 text-sm font-semibold sm:inline ${dark ? "text-white/80 hover:text-white" : "text-ink/80 hover:text-green"}`}>
                   Log in
                 </Link>
                 <Link
                   to="/register"
-                  className="whitespace-nowrap rounded-full bg-green px-4 py-2 text-sm font-semibold text-white shadow-card transition hover:bg-green-dark"
+                  className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${dark ? "bg-white text-green-dark hover:bg-green-50" : "bg-green text-white shadow-card hover:bg-green-dark"}`}
                 >
                   Register
                 </Link>
               </>
             )}
             <button
-              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5 lg:hidden"
+              className={`flex h-10 w-10 items-center justify-center rounded-full lg:hidden ${dark ? "hover:bg-white/10" : "hover:bg-black/5"}`}
               onClick={() => setOpen((o) => !o)}
               aria-label="Menu"
               aria-expanded={open}
             >
               <div className="space-y-1.5">
-                <span className={`block h-0.5 w-5 bg-green-dark transition ${open ? "translate-y-2 rotate-45" : ""}`} />
-                <span className={`block h-0.5 w-5 bg-green-dark transition ${open ? "opacity-0" : ""}`} />
-                <span className={`block h-0.5 w-5 bg-green-dark transition ${open ? "-translate-y-2 -rotate-45" : ""}`} />
+                <span className={`block h-0.5 w-5 transition ${dark ? "bg-white" : "bg-green-dark"} ${open ? "translate-y-2 rotate-45" : ""}`} />
+                <span className={`block h-0.5 w-5 transition ${dark ? "bg-white" : "bg-green-dark"} ${open ? "opacity-0" : ""}`} />
+                <span className={`block h-0.5 w-5 transition ${dark ? "bg-white" : "bg-green-dark"} ${open ? "-translate-y-2 -rotate-45" : ""}`} />
               </div>
             </button>
           </div>

@@ -7,6 +7,7 @@ import EmptyState from "../../components/EmptyState";
 import Modal from "../../components/Modal";
 import ReportButton from "../../components/ReportButton";
 import { Field, Input, Select, Textarea } from "../../components/FormField";
+import PageHeader from "../../components/PageHeader";
 
 const emptyJob = {
   title: "",
@@ -50,25 +51,20 @@ export default function Jobs() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl font-bold text-charcoal">Jobs Board</h1>
-          <p className="mt-1 text-sm text-muted">Vetted opportunities across the UK.</p>
-        </div>
-        <button
-          onClick={() => setOpen(true)}
-          className="btn-primary"
-        >
-          + Post a Job
-        </button>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+      <PageHeader
+        icon="briefcase"
+        eyebrow="Opportunities"
+        title="Jobs Board"
+        sub="Vetted opportunities across the UK."
+        action={{ label: "+ Post a job", onClick: () => setOpen(true) }}
+      />
 
       <div className="mt-6 flex flex-wrap gap-3">
         <select
           value={cityFilter}
           onChange={(e) => setCityFilter(e.target.value)}
-          className="rounded-lg border border-black/10 px-3 py-2 text-sm"
+          className="rounded-full border-0 bg-white px-4 py-2.5 text-sm text-charcoal outline-none ring-1 ring-green-dark/[0.08] focus:ring-green/40"
         >
           <option value="All">All cities</option>
           {UK_CITIES.map((c) => (
@@ -80,7 +76,7 @@ export default function Jobs() {
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="rounded-lg border border-black/10 px-3 py-2 text-sm"
+          className="rounded-full border-0 bg-white px-4 py-2.5 text-sm text-charcoal outline-none ring-1 ring-green-dark/[0.08] focus:ring-green/40"
         >
           <option value="All">All categories</option>
           {JOB_CATEGORIES.map((c) => (

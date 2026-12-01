@@ -18,38 +18,138 @@ const POPULAR = [
   { label: "Track an application", to: "/consular" },
   { label: "Request a referral", to: "/referrals" },
   { label: "Browse jobs", to: "/jobs" },
-  { label: "Register an account", to: "/register" },
 ];
 
-function Tile({ to, icon, title, body, className = "", tone = "light", children }) {
+const FACES = [
+  { i: "AK", c: "#e3b341" },
+  { i: "MB", c: "#1eb53a" },
+  { i: "FS", c: "#0f6aa6" },
+  { i: "IT", c: "#f2f2f2" },
+];
+
+// Decorative grid squares in the hero, in 64px grid units from the centre.
+const TILES = [
+  { x: -7, y: 1 }, { x: -6, y: 4, b: true }, { x: -5, y: 6 }, { x: 5, y: 2, b: true },
+  { x: 6, y: 5 }, { x: 4, y: 7 }, { x: -3, y: 8 }, { x: 7, y: 0 },
+];
+
+function Faces({ size = 32, ring = "ring-white" }) {
+  return (
+    <span className="flex -space-x-2" aria-hidden="true">
+      {FACES.map((f) => (
+        <span
+          key={f.i}
+          className={`flex items-center justify-center rounded-full text-[10px] font-bold text-green-dark ring-2 ${ring}`}
+          style={{ background: f.c, width: size, height: size }}
+        >
+          {f.i}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/* A still picture of the member dashboard, shown under the hero. Purely illustrative. */
+function ProductPreview() {
+  const steps = ["Submitted", "Under review", "Processing", "Ready to collect"];
+  return (
+    <div aria-hidden="true" className="fade-bottom pointer-events-none select-none">
+      <div className="rounded-t-[1.4rem] bg-white/10 p-1.5 pb-0 ring-1 ring-white/15 backdrop-blur">
+        <div className="overflow-hidden rounded-t-[1.1rem] bg-white text-ink">
+          {/* top bar */}
+          <div className="flex items-center gap-3 border-b border-black/[0.06] px-4 py-3">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-green text-gold"><Icon name="shield" size={12} /></span>
+            <span className="text-[12px] font-semibold">Diaspora Connect</span>
+            <span className="ml-4 hidden flex-1 items-center gap-2 rounded-lg bg-cream px-3 py-1.5 text-[11px] text-muted sm:flex">
+              <Icon name="search" size={11} /> Search anything
+            </span>
+            <span className="ml-auto flex items-center gap-2 text-[11px] font-semibold">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gold text-[10px] text-green-dark">A</span>
+              <span className="hidden sm:inline">Aminata Kamara</span>
+            </span>
+          </div>
+          <div className="flex">
+            {/* side nav */}
+            <div className="hidden w-44 flex-shrink-0 border-r border-black/[0.06] p-3 md:block">
+              {[["home", "Dashboard"], ["passport", "Consular"], ["shieldCheck", "Referrals"], ["briefcase", "Jobs"], ["calendar", "Events"], ["chat", "Community"]].map(([ic, l], i) => (
+                <div key={l} className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-[11.5px] ${i === 1 ? "bg-green-50 font-semibold text-green" : "text-muted"}`}>
+                  <Icon name={ic} size={13} /> {l}
+                </div>
+              ))}
+            </div>
+            {/* main */}
+            <div className="min-w-0 flex-1 p-4 sm:p-5">
+              <div className="text-[15px] font-semibold tracking-tight">Passport Renewal</div>
+              <div className="font-mono text-[10px] text-muted">PSP-2026-1021</div>
+              <div className="mt-4 grid grid-cols-4 gap-1.5">
+                {steps.map((s, i) => (
+                  <div key={s}>
+                    <div className={`h-1.5 rounded-full ${i < 2 ? "bg-green" : i === 2 ? "bg-gold" : "bg-black/[0.07]"}`} />
+                    <div className={`mt-1.5 text-[10px] leading-tight ${i <= 2 ? "font-semibold text-ink" : "text-muted"}`}>{s}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-black/[0.06] p-3">
+                  <div className="text-[10px] text-muted">Fee paid</div>
+                  <div className="mt-1 text-lg font-semibold tracking-tight">£95.00</div>
+                  <div className="mt-1 flex items-center gap-1.5 text-[10px] text-muted">
+                    <span className="h-2 w-2 rounded-full" style={{ background: "#ff7900" }} /> Orange Money
+                  </div>
+                </div>
+                <div className="rounded-xl border border-black/[0.06] p-3">
+                  <div className="text-[10px] text-muted">Documents</div>
+                  <div className="mt-1 text-lg font-semibold tracking-tight">3 of 3</div>
+                  <div className="mt-1 text-[10px] text-green">All checked</div>
+                </div>
+                <div className="hidden rounded-xl border border-black/[0.06] p-3 sm:block">
+                  <div className="text-[10px] text-muted">Caseworker</div>
+                  <div className="mt-1 text-[13px] font-semibold">Hawa Sesay</div>
+                  <div className="mt-1 text-[10px] text-muted">Replied 2 hours ago</div>
+                </div>
+              </div>
+              <div className="mt-3 rounded-xl bg-cream p-3">
+                <div className="flex items-end gap-1.5">
+                  {[30, 42, 38, 55, 48, 62, 70, 58, 76, 84, 72, 90].map((h, i) => (
+                    <div key={i} className={`flex-1 rounded-t ${i === 11 ? "bg-green" : "bg-green/20"}`} style={{ height: h * 0.6 }} />
+                  ))}
+                </div>
+                <div className="mt-2 text-[10px] text-muted">Applications processed this year</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionHead({ eyebrow, title, body, center = true }) {
+  return (
+    <div className={center ? "mx-auto max-w-2xl text-center" : "max-w-xl"}>
+      <span className="eyebrow">{eyebrow}</span>
+      <h2 className="mt-4 text-[2rem] leading-[1.1] sm:text-[2.6rem]">{title}</h2>
+      {body && <p className={`mt-3 text-[15px] leading-relaxed text-muted ${center ? "mx-auto" : ""}`}>{body}</p>}
+    </div>
+  );
+}
+
+function Feature({ to, icon, title, body, tone = "light", className = "", children }) {
   const tones = {
-    light: "bg-white text-ink ring-1 ring-green-dark/[0.06] hover:shadow-lift",
-    dark: "bg-gradient-to-br from-green to-green-dark text-white hover:shadow-lift",
-    gold: "bg-gold/25 text-ink ring-1 ring-gold/40 hover:shadow-lift",
-    blue: "bg-blue text-white hover:shadow-lift",
-  };
-  const iconTone = {
-    light: "bg-green-50 text-green",
-    dark: "bg-white/12 text-gold",
-    gold: "bg-white/70 text-green",
-    blue: "bg-white/15 text-white",
+    light: "bg-white ring-1 ring-green-dark/[0.07] text-ink",
+    gold: "bg-[#fbf3dc] ring-1 ring-gold/30 text-ink",
+    mint: "bg-green-50 ring-1 ring-green/10 text-ink",
   };
   return (
-    <Link
-      to={to}
-      className={`group flex flex-col rounded-3xl p-6 shadow-card transition duration-200 hover:-translate-y-0.5 ${tones[tone]} ${className}`}
-    >
-      <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${iconTone[tone]}`}>
-        <Icon name={icon} size={21} />
+    <Link to={to} className={`group flex flex-col rounded-3xl p-6 transition duration-200 hover:-translate-y-0.5 hover:shadow-lift ${tones[tone]} ${className}`}>
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-green ring-1 ring-green-dark/[0.08]">
+        <Icon name={icon} size={19} />
       </span>
-      <h3 className="mt-5 text-xl font-bold">{title}</h3>
-      <p className={`mt-2 text-sm leading-relaxed ${tone === "light" || tone === "gold" ? "text-muted" : "text-white/80"}`}>
-        {body}
-      </p>
       {children}
-      <span className={`mt-auto flex items-center gap-1.5 pt-5 text-sm font-semibold ${tone === "light" ? "text-green" : tone === "gold" ? "text-green-dark" : "text-gold"}`}>
-        Open
-        <Icon name="arrowRight" size={14} className="transition group-hover:translate-x-1" />
+      <h3 className="mt-5 text-lg">{title}</h3>
+      <p className="mt-1.5 text-sm leading-relaxed text-muted">{body}</p>
+      <span className="mt-auto flex items-center gap-1.5 pt-5 text-sm font-semibold text-green">
+        Open <Icon name="arrowRight" size={14} className="transition group-hover:translate-x-1" />
       </span>
     </Link>
   );
@@ -68,86 +168,174 @@ export default function Landing() {
     navigate(routeForQuery(query));
   }
 
+  const stats = [
+    { n: CASE_TYPES.length, sup: "", label: "Consular services you can apply for and pay for online" },
+    { n: PAYMENT_METHODS.length, sup: "", label: "Ways to pay, from mobile money to UK bank cards" },
+    { n: "24/7", sup: "", label: "Track your application from anywhere, at any time" },
+  ];
+
   return (
     <div>
       {/* ---------- Hero ---------- */}
-      <section className="hero-bg text-white">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-14 lg:py-20">
-          <div>
-            <h1 className="text-[2.35rem] leading-[1.04] sm:text-[3.4rem]">
+      <section className="night -mt-px text-white">
+        <div className="absolute inset-x-0 bottom-0 h-28 bg-white sm:h-40" aria-hidden="true" />
+        {TILES.map((t, i) => (
+          <span
+            key={i}
+            className={`grid-tile hidden sm:block ${t.b ? "bright" : ""}`}
+            style={{ left: `calc(50% + ${t.x * 64}px)`, top: t.y * 64 }}
+          />
+        ))}
+
+        <div className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-20">
+          <div className="mx-auto max-w-3xl text-center">
+            <Link
+              to="/consular"
+              className="rise inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-1 pr-3 text-xs font-medium text-white/80 ring-1 ring-white/15 transition hover:bg-white/10"
+            >
+              <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-green-dark">New</span>
+              National ID renewals are now online
+              <Icon name="arrowRight" size={12} />
+            </Link>
+
+            <h1 className="rise rise-2 mt-6 text-[2.5rem] leading-[1.05] sm:text-[3.6rem] lg:text-[4rem]">
               {state.siteSettings?.heroHeadline || "Passports, ID cards and visas, without the trip to the High Commission."}
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/80">
+            <p className="rise rise-3 mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-white/70 sm:text-lg">
               {state.siteSettings?.heroSub || "Apply online and follow every step."}
             </p>
 
-            <form onSubmit={handleSearch} className="mt-8 flex max-w-xl rounded-full bg-white p-1.5 shadow-lift">
-              <label className="flex min-w-0 flex-1 items-center gap-2 pl-4">
-                <span className="text-muted"><Icon name="search" size={17} /></span>
-                <span className="sr-only">Search services</span>
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search services, e.g. “renew passport”"
-                  className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] text-ink outline-none placeholder:text-muted/70"
-                />
-              </label>
-              <button type="submit" className="flex-shrink-0 whitespace-nowrap rounded-full bg-green px-5 text-sm font-semibold text-white transition hover:bg-green-dark">
-                Search
-              </button>
-            </form>
-
-            <div className="mt-6 inline-flex rounded-full bg-white/10 p-1 text-sm ring-1 ring-white/15">
+            <div className="rise rise-4 mt-7 inline-flex rounded-full bg-white/[0.06] p-1 text-[13px] ring-1 ring-white/12" role="group" aria-label="I am">
               <button
                 onClick={() => setAudience("member")}
-                className={`rounded-full px-4 py-1.5 font-semibold transition ${audience === "member" ? "bg-white text-green-dark" : "text-white/80 hover:text-white"}`}
+                aria-pressed={audience === "member"}
+                className={`rounded-full px-4 py-1.5 font-semibold transition ${audience === "member" ? "bg-gold text-green-dark" : "text-white/70 hover:text-white"}`}
               >
                 I'm a member
               </button>
               <button
                 onClick={() => setAudience("business")}
-                className={`rounded-full px-4 py-1.5 font-semibold transition ${audience === "business" ? "bg-white text-green-dark" : "text-white/80 hover:text-white"}`}
+                aria-pressed={audience === "business"}
+                className={`rounded-full px-4 py-1.5 font-semibold transition ${audience === "business" ? "bg-gold text-green-dark" : "text-white/70 hover:text-white"}`}
               >
                 I run a business
               </button>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="rise rise-4 mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
               {!currentMember && !isAdmin && audience === "member" && (
                 <>
-                  <Link to="/register" className="btn-gold">Join the platform</Link>
-                  <Link to="/login" className="btn-outline-light">I already have an account</Link>
+                  <Link to="/register" className="btn-light">Join the platform</Link>
+                  <Link to="/login" className="btn-ghost-light">I already have an account <Icon name="arrowRight" size={14} /></Link>
                 </>
               )}
               {!currentMember && !isAdmin && audience === "business" && (
                 <>
-                  <Link to="/register" className="btn-gold">Register, then list your business</Link>
-                  <Link to="/businesses" className="btn-outline-light">Browse the directory</Link>
+                  <Link to="/register" className="btn-light">Register, then list your business</Link>
+                  <Link to="/businesses" className="btn-ghost-light">Browse the directory <Icon name="arrowRight" size={14} /></Link>
                 </>
               )}
-              {currentMember && <Link to="/dashboard" className="btn-gold">Go to my dashboard</Link>}
-              {isAdmin && <Link to="/admin" className="btn-gold">Go to admin dashboard</Link>}
+              {currentMember && <Link to="/dashboard" className="btn-light">Go to my dashboard</Link>}
+              {isAdmin && <Link to="/admin" className="btn-light">Go to admin dashboard</Link>}
             </div>
+
+            <form onSubmit={handleSearch} className="rise rise-4 mx-auto mt-7 flex max-w-md items-center rounded-full bg-white/[0.06] p-1 ring-1 ring-white/12 focus-within:ring-white/35">
+              <label className="flex min-w-0 flex-1 items-center gap-2 pl-4">
+                <span className="text-white/50"><Icon name="search" size={15} /></span>
+                <span className="sr-only">Search services</span>
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search, e.g. “renew passport”"
+                  className="min-w-0 flex-1 bg-transparent py-2 text-sm text-white outline-none placeholder:text-white/45"
+                />
+              </label>
+              <button type="submit" className="flex-shrink-0 rounded-full bg-white/10 px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-white/20">
+                Search
+              </button>
+            </form>
           </div>
 
-          {/* Launcher: the one memorable element */}
-          <div className="glass rounded-[1.75rem] p-5 text-ink sm:p-6">
+          {/* Preview with floating cards */}
+          <div className="relative z-10 mx-auto mt-14 max-w-5xl">
+            <div className="absolute -left-4 top-16 z-10 hidden rounded-2xl bg-white p-3.5 text-ink shadow-lift lg:block">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                <span className="h-1.5 w-1.5 rounded-full bg-flag-green" /> Members across the UK
+              </div>
+              <div className="mt-1.5 flex items-center gap-3">
+                <span className="font-display text-2xl font-semibold tracking-tight">12k+</span>
+                <Faces size={26} />
+              </div>
+            </div>
+            <div className="absolute -right-4 top-40 z-10 hidden rounded-2xl bg-white p-3.5 text-ink shadow-lift lg:block">
+              <div className="text-[11px] font-medium text-muted">Payment received</div>
+              <div className="mt-1 flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-green-50 text-green"><Icon name="check" size={14} strokeWidth={2.2} /></span>
+                <span className="font-display text-xl font-semibold tracking-tight">+ £95.00</span>
+              </div>
+            </div>
+            <ProductPreview />
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Payment partners ---------- */}
+      <section className="border-b border-green-dark/[0.07] bg-white">
+        <div className="mx-auto max-w-6xl px-4 pb-10 pt-2 sm:px-6">
+          <p className="mx-auto text-center text-[13px] font-medium text-muted">Pay the way that works for you, in pounds or Leones</p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
+            {["Orange Money", "Afrimoney", "Visa", "Mastercard", "Bank transfer"].map((n, i) => (
+              <span key={n} className="flex items-center gap-2 font-display text-[15px] font-semibold tracking-tight text-ink/45">
+                <span
+                  className="h-4 w-4 rounded-full opacity-70"
+                  style={{ background: ["#ff7900", "#7b2d8e", "#1a1f71", "#eb001b", "#0a4d36"][i] }}
+                />
+                {n}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Stats ---------- */}
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+        <div className="grid gap-10 sm:grid-cols-3 sm:gap-0">
+          {stats.map((s, i) => (
+            <div key={s.label} className={`text-center sm:px-8 ${i > 0 ? "dash-divider sm:border-l" : ""}`}>
+              <div className="font-display text-[4.2rem] font-light leading-none tracking-tighter text-green-dark sm:text-[5rem]">
+                {s.n}
+                <sup className="ml-1 align-super text-[0.4em] font-normal text-gold-dark">{s.sup}</sup>
+              </div>
+              <p className="mx-auto mt-3 max-w-[16rem] text-sm leading-relaxed text-muted">{s.label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ---------- Services bento ---------- */}
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
+        <SectionHead
+          eyebrow="Services"
+          title="Everything the Commission offers, on one account"
+          body="Consular services, trusted professionals, work and community, built for Sierra Leoneans in the UK."
+        />
+
+        <div className="mt-10 grid gap-4 lg:grid-cols-2">
+          {/* Launcher */}
+          <div className="rounded-3xl bg-white p-5 ring-1 ring-green-dark/[0.07] sm:p-7">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-xl">Start an application</h2>
+              <h3 className="text-xl">Start an application</h3>
               <span className="text-xs font-semibold text-muted">Fees in GBP</span>
             </div>
-            <ul className="mt-4 divide-y divide-green-dark/10">
+            <ul className="mt-4 divide-y divide-green-dark/[0.07]">
               {CASE_TYPES.map((t) => (
                 <li key={t}>
-                  <Link
-                    to="/consular"
-                    className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-3.5 transition hover:bg-green-50"
-                  >
+                  <Link to="/consular" className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-3.5 transition hover:bg-cream">
                     <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-green-50 text-green">
-                      <Icon name="passport" size={19} />
+                      <Icon name={t.includes("ID") ? "idcard" : "passport"} size={19} />
                     </span>
-                    <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{t}</span>
-                    <span className="font-display text-lg font-bold text-green-dark">{gbp(FEES[t])}</span>
+                    <span className="min-w-0 flex-1 text-[15px] font-medium leading-snug">{t}</span>
+                    <span className="font-display text-lg font-semibold tracking-tight text-green-dark">{gbp(FEES[t])}</span>
                     <Icon name="arrowRight" size={15} className="text-green transition group-hover:translate-x-1" />
                   </Link>
                 </li>
@@ -162,18 +350,51 @@ export default function Landing() {
               Pay with Orange Money, Afrimoney, Visa, Mastercard or bank transfer.
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* ---------- Quick links ---------- */}
-      <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
-        <h2 className="text-lg font-bold">Popular right now</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
+          <div className="grid gap-4">
+            {/* Dark glowing card */}
+            <Link to="/referrals" className="group night grid overflow-hidden rounded-3xl p-6 text-white transition hover:-translate-y-0.5 hover:shadow-lift sm:grid-cols-[1fr_auto] sm:items-center sm:gap-6 sm:p-7">
+              <div>
+                <span className="eyebrow eyebrow-dark">Confidential</span>
+                <h3 className="mt-4 text-xl">Confidential referrals</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-white/70">
+                  A verified immigration lawyer, GP, accountant or therapist in the UK or Sierra Leone. Only you and your caseworker see the request.
+                </p>
+                <span className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-gold">
+                  Request a referral <Icon name="arrowRight" size={14} className="transition group-hover:translate-x-1" />
+                </span>
+              </div>
+              <div className="glow-ring mx-auto mt-6 flex h-36 w-36 items-center justify-center rounded-full sm:mt-0" aria-hidden="true">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20 backdrop-blur">
+                  <Icon name="lock" size={22} />
+                </span>
+              </div>
+            </Link>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Feature to="/jobs" icon="briefcase" title="Jobs board" body="Vetted listings across the UK. Apply in one click, or post an opening." />
+              <Feature to="/businesses" icon="storefront" tone="gold" title="Business directory" body="Find and list Sierra Leonean-owned restaurants, services and shops." />
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          <Feature to="/community" icon="chat" tone="mint" title="Community" body="Talk with members across the UK in moderated group chats.">
+            <span className="mt-5 flex items-center gap-3">
+              <Faces size={30} ring="ring-green-50" />
+              <span className="text-xs font-medium text-muted">and members across the UK</span>
+            </span>
+          </Feature>
+          <Feature to="/events" icon="calendar" title="Events and news" body="Celebrations, forums and meetups in the UK and in Sierra Leone, plus Commission announcements." />
+          <Feature to="/youth" icon="leaf" title="Youth connection" body="A board and group chat for second-generation members: mentorship, culture and language." />
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+          <span className="mr-1 text-sm font-medium text-muted">Popular:</span>
           {POPULAR.map((p) => (
             <Link
               key={p.label}
               to={p.to}
-              className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-green-dark shadow-card ring-1 ring-green-dark/[0.07] transition hover:bg-green-50 hover:ring-green/30"
+              className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-medium text-green-dark ring-1 ring-green-dark/[0.08] transition hover:bg-green-50 hover:ring-green/30"
             >
               {p.label}
             </Link>
@@ -181,53 +402,19 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ---------- Services ---------- */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <div className="max-w-2xl">
-          <h2 className="text-3xl sm:text-4xl">Services and information</h2>
-          <p className="mt-3 text-muted">Everything the Commission offers the diaspora, on one account.</p>
-        </div>
-        <div className="mt-8 grid gap-4 md:grid-cols-6">
-          <Tile
-            to="/consular"
-            tone="dark"
-            icon="passport"
-            title="Consular services"
-            body="Apply for a new passport, renew a passport or National ID card, apply for a visa, or request an emergency travel certificate. Pay online and track every step."
-            className="md:col-span-4 md:row-span-1"
-          />
-          <Tile
-            to="/referrals"
-            icon="shieldCheck"
-            title="Confidential referrals"
-            body="Request a verified immigration lawyer, GP, accountant or therapist in the UK or Sierra Leone. Only you and your caseworker see the request."
-            className="md:col-span-2"
-          />
-          <Tile to="/jobs" icon="briefcase" title="Jobs board" body="Vetted listings across the UK. Apply in one click, or post an opening of your own." className="md:col-span-2" />
-          <Tile to="/businesses" icon="storefront" title="Business directory" body="Find and list Sierra Leonean-owned restaurants, services and shops across the UK." className="md:col-span-2" />
-          <Tile to="/events" icon="calendar" title="Events and news" body="Celebrations, forums and meetups in the UK and in Sierra Leone, plus Commission announcements." className="md:col-span-2" />
-          <Tile
-            to="/youth"
-            tone="gold"
-            icon="leaf"
-            title="Youth connection"
-            body="A community board and events for second-generation members: ask for mentorship, share culture, and learn the language."
-            className="md:col-span-6"
-          />
-        </div>
-      </section>
-
       {/* ---------- How it works ---------- */}
-      <section className="border-y border-green-dark/10 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 className="max-w-xl text-3xl sm:text-4xl">How a consular application works</h2>
-          <ol className="mt-9 grid gap-6 md:grid-cols-3">
+      <section className="border-y border-green-dark/[0.07] bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+          <SectionHead
+            eyebrow="How it works"
+            title="Your application, tracked clearly"
+            body="Three steps from your sofa to the collection desk, with a real caseworker behind every one."
+          />
+          <ol className="mt-12 grid gap-4 md:grid-cols-3">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="relative rounded-3xl bg-cream p-6">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-green font-display text-lg font-bold text-gold">
-                  {i + 1}
-                </span>
-                <h3 className="mt-4 text-xl">{s.title}</h3>
+              <li key={s.title} className="rounded-3xl bg-cream p-7 ring-1 ring-green-dark/[0.05]">
+                <span className="font-display text-5xl font-light tracking-tighter text-green/30">0{i + 1}</span>
+                <h3 className="mt-6 text-xl">{s.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
               </li>
             ))}
@@ -237,14 +424,14 @@ export default function Landing() {
 
       {/* ---------- FAQ ---------- */}
       {(state.siteSettings?.faqs || []).length > 0 && (
-        <section className="mx-auto max-w-3xl px-4 pt-14 sm:px-6">
-          <h2 className="text-2xl sm:text-3xl">Common questions</h2>
-          <div className="mt-6 divide-y divide-green-dark/10 rounded-2xl bg-white shadow-card ring-1 ring-green-dark/[0.06]">
+        <section className="mx-auto max-w-3xl px-4 pt-16 sm:px-6 sm:pt-24">
+          <SectionHead eyebrow="FAQ" title="Common questions" />
+          <div className="mt-10 space-y-3">
             {state.siteSettings.faqs.map((f) => (
-              <details key={f.id} className="group px-5 py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-charcoal">
+              <details key={f.id} className="group rounded-2xl bg-white px-5 py-4 ring-1 ring-green-dark/[0.07] open:shadow-card">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-charcoal">
                   {f.q}
-                  <span className="text-xl text-green transition group-open:rotate-45">+</span>
+                  <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-cream text-lg text-green transition group-open:rotate-45">+</span>
                 </summary>
                 <p className="mt-3 text-sm leading-relaxed text-muted">{f.a}</p>
               </details>
@@ -253,22 +440,25 @@ export default function Landing() {
         </section>
       )}
 
-      {/* ---------- Confidential ---------- */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <div className="hero-bg flex flex-col gap-6 rounded-[2rem] px-7 py-10 text-white sm:flex-row sm:items-center sm:justify-between sm:px-12">
-          <div className="flex items-start gap-5">
-            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-white/12 text-gold">
-              <Icon name="lock" size={22} />
-            </span>
-            <div>
-              <h2 className="text-2xl sm:text-3xl">Confidential by design</h2>
-              <p className="mt-2 max-w-xl text-white/80">
-                Referral requests are only ever visible to you and Commission caseworkers, never to
-                other members, employers or businesses on the platform.
-              </p>
-            </div>
+      {/* ---------- Closing call to action ---------- */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+        <div className="night rounded-[2rem] px-6 py-14 text-center text-white sm:px-12 sm:py-20">
+          <span className="eyebrow eyebrow-dark">Confidential by design</span>
+          <h2 className="mx-auto mt-5 max-w-2xl text-[2rem] leading-[1.1] sm:text-[2.8rem]">
+            Your High Commission, a few taps away
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-white/70">
+            Referral requests are only ever visible to you and Commission caseworkers, never to other members,
+            employers or businesses on the platform.
+          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            {currentMember ? (
+              <Link to="/dashboard" className="btn-light">Go to my dashboard</Link>
+            ) : (
+              <Link to="/register" className="btn-light">Join the platform</Link>
+            )}
+            <Link to="/referrals" className="btn-ghost-light">Request a referral <Icon name="arrowRight" size={14} /></Link>
           </div>
-          <Link to="/referrals" className="btn-gold flex-shrink-0">Request a referral</Link>
         </div>
       </section>
     </div>

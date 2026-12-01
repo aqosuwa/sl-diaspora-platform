@@ -9,7 +9,7 @@ export default function Footer() {
   const { state } = useApp();
   const contact = state.siteSettings?.contactEmail;
   return (
-    <footer className="bg-green-dark text-white">
+    <footer className="night text-white">
       <div className="flag-band">
         <span className="s1" />
         <span className="s2" />
@@ -19,10 +19,10 @@ export default function Footer() {
         <div className="flex flex-col gap-10 md:flex-row md:justify-between">
           <div className="max-w-sm">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-gold">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-gold ring-1 ring-white/15">
                 <Icon name="shield" size={19} />
               </span>
-              <span className="font-display text-lg font-extrabold">Diaspora Connect</span>
+              <span className="font-display text-lg font-semibold tracking-tight">Diaspora Connect</span>
             </div>
             <p className="mt-4 text-sm leading-relaxed text-white/70">
               The Sierra Leone High Commission&rsquo;s online home for Sierra Leoneans in the UK:

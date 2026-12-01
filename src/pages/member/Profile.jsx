@@ -3,6 +3,7 @@ import { useApp } from "../../context/AppContext";
 import { UK_CITIES } from "../../data/seed";
 import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
+import PageHeader from "../../components/PageHeader";
 import { Field, Input, Select } from "../../components/FormField";
 
 export default function Profile() {
@@ -18,70 +19,70 @@ export default function Profile() {
     setTimeout(() => setSaved(false), 2000);
   }
 
+  const details = [
+    { label: "ID reference", value: currentMember.idRef, mono: true },
+    { label: "Joined", value: new Date(currentMember.joinedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) },
+    { label: "City", value: currentMember.city },
+    { label: "Youth community", value: currentMember.isYouth ? "Yes" : "No" },
+  ];
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="font-serif text-3xl font-bold text-charcoal">My Profile</h1>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+      <PageHeader icon="user" eyebrow="Account" title="My profile" sub="Your membership details and how the Commission can reach you." />
 
-      <Card className="mt-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-serif text-lg font-semibold text-charcoal">
-              {currentMember.fullName}
-            </p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-5">
+        <Card className="lg:col-span-2">
+          <div className="flex flex-col items-center text-center">
+            <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gold font-display text-3xl font-semibold text-green-dark ring-4 ring-gold/25 ring-offset-2">
+              {currentMember.fullName.trim()[0]}
+            </span>
+            <p className="mt-4 font-serif text-xl font-semibold text-charcoal">{currentMember.fullName}</p>
             <p className="text-sm text-muted">{currentMember.email}</p>
+            <div className="mt-3"><StatusPill status={currentMember.verificationStatus} /></div>
           </div>
-          <StatusPill status={currentMember.verificationStatus} />
-        </div>
 
-        {currentMember.idDoc?.adminNote && currentMember.verificationStatus !== "verified" && (
-          <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-charcoal">
-            <strong>About your ID:</strong> {currentMember.idDoc.adminNote}
-          </p>
-        )}
+          {currentMember.idDoc?.adminNote && currentMember.verificationStatus !== "verified" && (
+            <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-charcoal">
+              <strong>About your ID:</strong> {currentMember.idDoc.adminNote}
+            </p>
+          )}
 
-        <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <dt className="text-muted">ID reference</dt>
-            <dd className="font-medium text-charcoal">{currentMember.idRef}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Joined</dt>
-            <dd className="font-medium text-charcoal">
-              {new Date(currentMember.joinedAt).toLocaleDateString("en-GB")}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted">Youth community</dt>
-            <dd className="font-medium text-charcoal">{currentMember.isYouth ? "Yes" : "No"}</dd>
-          </div>
-        </dl>
-      </Card>
-
-      <form onSubmit={handleSave} className="mt-6 space-y-4">
-        <Card>
-          <h2 className="font-serif text-base font-semibold text-charcoal">Contact Details</h2>
-          <div className="mt-4 space-y-4">
-            <Field label="Phone number">
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
-            </Field>
-            <Field label="City">
-              <Select value={city} onChange={(e) => setCity(e.target.value)}>
-                {UK_CITIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
+          <dl className="mt-6 divide-y divide-dashed divide-green-dark/10 text-sm">
+            {details.map((d) => (
+              <div key={d.label} className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-muted">{d.label}</dt>
+                <dd className={`text-right font-medium text-charcoal ${d.mono ? "font-mono text-[13px]" : ""}`}>{d.value}</dd>
+              </div>
+            ))}
+          </dl>
         </Card>
-        <button
-          type="submit"
-          className="w-full rounded-lg bg-green px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-dark"
-        >
-          {saved ? "Saved ✓" : "Save Changes"}
-        </button>
-      </form>
+
+        <form onSubmit={handleSave} className="lg:col-span-3">
+          <Card className="h-full">
+            <h2 className="font-serif text-lg font-semibold text-charcoal">Contact details</h2>
+            <p className="mt-0.5 text-sm text-muted">Caseworkers use these to reach you about applications and referrals.</p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <Field label="Phone number">
+                <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
+              </Field>
+              <Field label="City">
+                <Select value={city} onChange={(e) => setCity(e.target.value)}>
+                  {UK_CITIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            <div className="mt-6 flex justify-end">
+              <button type="submit" className="btn-primary">
+                {saved ? "Saved ✓" : "Save changes"}
+              </button>
+            </div>
+          </Card>
+        </form>
+      </div>
     </div>
   );
 }

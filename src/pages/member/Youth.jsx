@@ -5,6 +5,7 @@ import EmptyState from "../../components/EmptyState";
 import Modal from "../../components/Modal";
 import { Field, Input, Textarea } from "../../components/FormField";
 import ChatRoom from "../../components/ChatRoom";
+import PageHeader from "../../components/PageHeader";
 
 export default function Youth() {
   const { state, actions, currentMember } = useApp();
@@ -38,20 +39,16 @@ export default function Youth() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl font-bold text-charcoal">Youth connection</h1>
-          <p className="mt-1 text-sm text-muted">
-            Ask for mentorship, share ideas, and find events for second-generation members.
-          </p>
-        </div>
-        <button onClick={() => setOpen(true)} className="btn-primary">
-          New post
-        </button>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+      <PageHeader
+        icon="leaf"
+        eyebrow="Second generation"
+        title="Youth connection"
+        sub="Ask for mentorship, share ideas, and find events for second-generation members."
+        action={{ label: "New post", onClick: () => setOpen(true) }}
+      />
 
-      <div className="mt-8">
+      <div className="mt-4">
         <ChatRoom
           room="youth"
           title="Youth group chat"

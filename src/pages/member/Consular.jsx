@@ -10,6 +10,7 @@ import Icon from "../../components/Icon";
 import { Field, Input, Select, Textarea } from "../../components/FormField";
 import PaymentPanel from "../../components/PaymentPanel";
 import { FEES, gbp } from "../../data/payments";
+import PageHeader from "../../components/PageHeader";
 
 function emptyDetailsFor(type) {
   const schema = CONSULAR_FORM_SCHEMAS[type] || [];
@@ -173,32 +174,27 @@ export default function Consular() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl font-bold text-ink">Consular services</h1>
-          <p className="mt-1 text-sm text-mute">
-            Apply for a new passport, renew a passport or National ID card, apply for a visa, or request
-            an emergency travel certificate — pay online and track every step.
-          </p>
-        </div>
-        <button onClick={() => openNew()} className="btn-primary">
-          New application
-        </button>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+      <PageHeader
+        icon="passport"
+        eyebrow="Applications"
+        title="Consular services"
+        sub="Apply for a new passport, renew a passport or National ID card, apply for a visa, or request an emergency travel certificate. Pay online and track every step."
+        action={{ label: "New application", onClick: () => openNew() }}
+      />
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {CASE_TYPES.map((t) => (
           <button
             key={t}
             onClick={() => openNew(t)}
-            className="flex items-center gap-3 rounded-2xl bg-white shadow-card ring-1 ring-green-dark/[0.06] px-4 py-3 text-left transition hover:border-green/40 hover:bg-green-50"
+            className="group flex items-center gap-3 rounded-[1.2rem] bg-white px-4 py-3.5 text-left ring-1 ring-green-dark/[0.04] transition hover:-translate-y-0.5 hover:shadow-lift"
           >
-            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md bg-green-50 text-green">
-              <Icon name="passport" size={18} />
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-green-50 text-green">
+              <Icon name={t.includes("ID") ? "idcard" : "passport"} size={18} />
             </span>
             <span className="flex-1 text-sm font-medium text-ink">{t}</span>
-            <span className="text-sm font-semibold text-green">{gbp(FEES[t])}</span>
+            <span className="rounded-full bg-gold/90 px-2.5 py-1 text-xs font-semibold text-green-dark">{gbp(FEES[t])}</span>
           </button>
         ))}
       </div>

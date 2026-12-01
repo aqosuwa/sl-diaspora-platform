@@ -7,6 +7,7 @@ import EmptyState from "../../components/EmptyState";
 import Modal from "../../components/Modal";
 import ReportButton from "../../components/ReportButton";
 import { Field, Input, Select, Textarea } from "../../components/FormField";
+import PageHeader from "../../components/PageHeader";
 
 const CATEGORIES = [
   "Restaurant / Food",
@@ -48,25 +49,20 @@ export default function Businesses() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl font-bold text-charcoal">Business Directory</h1>
-          <p className="mt-1 text-sm text-muted">Sierra Leonean-owned businesses across the UK.</p>
-        </div>
-        <button
-          onClick={() => setOpen(true)}
-          className="btn-primary"
-        >
-          + List Your Business
-        </button>
-      </div>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+      <PageHeader
+        icon="storefront"
+        eyebrow="Directory"
+        title="Business Directory"
+        sub="Sierra Leonean-owned businesses across the UK."
+        action={{ label: "+ List your business", onClick: () => setOpen(true) }}
+      />
 
       <div className="mt-6">
         <select
           value={cityFilter}
           onChange={(e) => setCityFilter(e.target.value)}
-          className="rounded-lg border border-black/10 px-3 py-2 text-sm"
+          className="rounded-full border-0 bg-white px-4 py-2.5 text-sm text-charcoal outline-none ring-1 ring-green-dark/[0.08] focus:ring-green/40"
         >
           <option value="All">All cities</option>
           {UK_CITIES.map((c) => (
