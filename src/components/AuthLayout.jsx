@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
 
@@ -115,6 +116,42 @@ export function SideCard({ label, value, children }) {
         <span className="font-display text-2xl font-semibold tracking-tight">{value}</span>
         {children}
       </div>
+    </div>
+  );
+}
+
+/* Password input with a show / hide toggle. */
+export function PasswordInput({ value, onChange, placeholder = "Your password", autoComplete = "current-password", id }) {
+  const [show, setShow] = useState(false);
+  return (
+    <span className="relative block">
+      <input
+        id={id}
+        type={show ? "text" : "password"}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        className="w-full rounded-xl border border-green-dark/[0.1] bg-[#f7faf8] py-2.5 pl-3.5 pr-16 text-sm text-charcoal outline-none transition placeholder:text-muted/60 hover:border-green-dark/25 focus:border-green focus:bg-white focus:ring-4 focus:ring-green/10"
+      />
+      <button
+        type="button"
+        onClick={() => setShow((s) => !s)}
+        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-green hover:bg-green-50"
+        aria-label={show ? "Hide password" : "Show password"}
+      >
+        {show ? "Hide" : "Show"}
+      </button>
+    </span>
+  );
+}
+
+/* Confirmation panel, e.g. "check your email". */
+export function Notice({ title, children }) {
+  return (
+    <div className="rounded-2xl bg-green-50 p-5 ring-1 ring-green/15">
+      <p className="font-semibold text-green-dark">{title}</p>
+      <div className="mt-1 text-sm leading-relaxed text-charcoal">{children}</div>
     </div>
   );
 }

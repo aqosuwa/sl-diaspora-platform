@@ -22,7 +22,7 @@ const MEMBER_NAV = [
   { to: "/profile", label: "My profile", icon: "user" },
 ];
 
-const AUTH_PATHS = ["/login", "/register", "/admin/login", "/master/login"];
+const AUTH_PATHS = ["/login", "/register", "/admin/login", "/master/login", "/reset-password"];
 
 const FACE_COLOURS = ["#e3b341", "#1eb53a", "#0f6aa6", "#f1f5f3", "#c98a2e"];
 
@@ -36,7 +36,7 @@ function initialOf(name) {
 }
 
 export default function Layout() {
-  const { state, currentMember, currentStaff, commissionStaff, can, actions } = useApp();
+  const { state, currentMember, currentStaff, commissionStaff, can, actions, recovering, syncError, clearSyncError } = useApp();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const pendingSignOut = useRef(null);
@@ -51,17 +51,36 @@ export default function Layout() {
     }
   }, [pathname]);
 
+  // Someone arriving from a password-reset email goes straight to the reset form.
+  useEffect(() => {
+    if (recovering && pathname !== "/reset-password") navigate("/reset-password");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recovering]);
+
   function signOut(fn) {
     pendingSignOut.current = fn;
     navigate("/");
   }
 
+  const toast = syncError && (
+    <div role="alert" className="fixed inset-x-3 bottom-3 z-[60] mx-auto flex max-w-md items-start gap-3 rounded-2xl bg-charcoal px-4 py-3 text-sm text-white shadow-lift sm:bottom-5">
+      <span className="flex-1">{syncError}</span>
+      <button onClick={clearSyncError} className="flex-shrink-0 font-semibold text-gold" aria-label="Dismiss">OK</button>
+    </div>
+  );
   const banner = state.siteSettings?.banner;
-  const bannerEl = banner?.active && banner.text && (
+  const bannerTop = banner?.active && banner.text && (
     <div role="status" className="relative z-20 bg-gold px-4 py-2 text-center text-sm font-semibold text-green-dark">
       {banner.text}
     </div>
   );
+  const bannerEl = (
+    <>
+      {bannerTop}
+      {toast}
+    </>
+  );
+
 
   /* ---------- Member area ---------- */
   if (currentMember && MEMBER_PATHS.includes(pathname)) {

@@ -3,9 +3,10 @@ import { useNavigate, Link } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import { Field, Input } from "../../components/FormField";
 import AuthLayout, { QuickPick, SideCard } from "../../components/AuthLayout";
+import StaffAuthForm from "../../components/StaffAuthForm";
 
 export default function AdminLogin() {
-  const { state, actions } = useApp();
+  const { state, actions, backendEnabled } = useApp();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -31,7 +32,8 @@ export default function AdminLogin() {
       { icon: "idcard", text: "Verify member and professional accounts" },
       { icon: "lock", text: "Referrals stay between the member and caseworkers" },
     ],
-    card: (
+    // Counts need staff access, so the card only shows in local mode.
+    card: backendEnabled ? null : (
       <SideCard label="Waiting for the desk" value={`${newCases + pending} items`}>
         <span className="text-right text-[11px] leading-snug text-white/60">
           {newCases} new cases
@@ -56,20 +58,26 @@ export default function AdminLogin() {
         </>
       }
     >
-      <form onSubmit={(e) => { e.preventDefault(); enter(email); }} className="space-y-4">
-        <Field label="Work email">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@slhc.gov.sl" />
-        </Field>
-        {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        <button type="submit" className="btn-primary w-full">Sign in</button>
-      </form>
+      {backendEnabled ? (
+        <StaffAuthForm area="commission" emailPlaceholder="name@slhc.gov.sl" onSignedIn={() => navigate("/admin")} />
+      ) : (
+        <>
+          <form onSubmit={(e) => { e.preventDefault(); enter(email); }} className="space-y-4">
+            <Field label="Work email">
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@slhc.gov.sl" />
+            </Field>
+            {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+            <button type="submit" className="btn-primary w-full">Sign in</button>
+          </form>
 
-      <QuickPick
-        sub="Continue as a Commission staff account."
-        items={state.staff
-          .filter((s) => s.area === "commission" && s.active)
-          .map((s) => ({ key: s.id, name: s.name, sub: s.email, meta: s.role, onClick: () => enter(s.email) }))}
-      />
+          <QuickPick
+            sub="Continue as a Commission staff account."
+            items={state.staff
+              .filter((s) => s.area === "commission" && s.active)
+              .map((s) => ({ key: s.id, name: s.name, sub: s.email, meta: s.role, onClick: () => enter(s.email) }))}
+          />
+        </>
+      )}
     </AuthLayout>
   );
 }

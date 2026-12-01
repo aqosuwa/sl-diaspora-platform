@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import { UK_CITIES } from "../../data/seed";
 import { Field, Input, Select } from "../../components/FormField";
-import AuthLayout, { SideCard } from "../../components/AuthLayout";
+import AuthLayout, { SideCard, PasswordInput, Notice } from "../../components/AuthLayout";
 
 const SIDE = {
   eyebrow: "Join the community",
@@ -26,7 +26,11 @@ const SIDE = {
 };
 
 export default function Register() {
-  const { actions, state } = useApp();
+  const { actions, state, backendEnabled } = useApp();
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState("");
   const navigate = useNavigate();
   const [form, setForm] = useState({
     fullName: "",
@@ -42,10 +46,25 @@ export default function Register() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    setError("");
     if (!form.fullName || !form.email || !form.idRef) {
       setError("Please fill in your full name, email, and ID reference.");
+      return;
+    }
+    if (backendEnabled) {
+      if (password.length < 8) return setError("Choose a password of at least 8 characters.");
+      if (password !== confirm) return setError("The two passwords don't match.");
+      setBusy(true);
+      try {
+        const res = await actions.signUpMember(form, password);
+        if (res.error) setError(res.error);
+        else if (res.signedIn) navigate("/dashboard");
+        else setSentTo(form.email.trim());
+      } finally {
+        setBusy(false);
+      }
       return;
     }
     const exists = state.members.some((m) => m.email.toLowerCase() === form.email.toLowerCase());
@@ -75,6 +94,12 @@ export default function Register() {
         </>
       }
     >
+      {sentTo ? (
+        <Notice title="Check your email to finish">
+          We've sent a confirmation link to <strong>{sentTo}</strong>. Open it on this device to activate your account, then log in.
+          Can't see it? Check your spam or junk folder.
+        </Notice>
+      ) : (
       <form onSubmit={handleSubmit} className="space-y-4">
         <Field label="Full name">
           <Input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} placeholder="e.g. Aminata Kamara" />
@@ -99,6 +124,16 @@ export default function Register() {
         <Field label="Sierra Leonean passport or ID reference" hint="Used by caseworkers to verify your identity.">
           <Input value={form.idRef} onChange={(e) => update("idRef", e.target.value)} placeholder="SL-PASS-000000" />
         </Field>
+        {backendEnabled && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Password" hint="At least 8 characters.">
+              <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="Choose a password" />
+            </Field>
+            <Field label="Confirm password">
+              <PasswordInput value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" placeholder="Type it again" />
+            </Field>
+          </div>
+        )}
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-[#f5f8f6] px-3.5 py-3 text-sm text-charcoal ring-1 ring-green-dark/[0.05] transition hover:bg-green-50">
           <input
             type="checkbox"
@@ -117,8 +152,9 @@ export default function Register() {
 
         {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-        <button type="submit" className="btn-primary w-full">Create account</button>
+        <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Creating your account…" : "Create account"}</button>
       </form>
+      )}
     </AuthLayout>
   );
 }

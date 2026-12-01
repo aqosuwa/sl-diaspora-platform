@@ -18,6 +18,7 @@ import Community from "./pages/member/Community";
 import Landing from "./pages/public/Landing";
 import Register from "./pages/public/Register";
 import Login from "./pages/public/Login";
+import ResetPassword from "./pages/public/ResetPassword";
 
 import Dashboard from "./pages/member/Dashboard";
 import Consular from "./pages/member/Consular";
@@ -42,6 +43,7 @@ function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/admin/login" element={<AdminLogin />} />
 
         <Route

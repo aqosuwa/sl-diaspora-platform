@@ -1,4 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { backendEnabled, supabase, siteUrl } from "../lib/supabase";
+import { fetchIdentity, loadCollections, pushChanges, subscribe, applyChange } from "../lib/remote";
+import { TABLES } from "../lib/tables";
 import {
   seedMembers,
   seedProfessionals,
@@ -79,18 +82,153 @@ function loadInitialState() {
   });
 }
 
+// ---------- backend mode (Supabase) ----------
+
+const SIGNED_OUT = { memberId: null, isAdmin: false, staffId: null };
+
+// Empty lists until the database has been read.
+function emptyState() {
+  const out = { siteSettings: seedSiteSettings, session: SIGNED_OUT };
+  TABLES.forEach((t) => {
+    out[t.key] = [];
+  });
+  return out;
+}
+
+// The parts of state that are saved to the database (same object references).
+function pickSaved(st) {
+  const out = { siteSettings: st.siteSettings };
+  TABLES.forEach((t) => {
+    out[t.key] = st[t.key];
+  });
+  return out;
+}
+
+function sessionFor(identity) {
+  if (identity?.staffId) {
+    return identity.staffArea === "commission"
+      ? { memberId: null, isAdmin: true, staffId: null, commissionId: identity.staffId }
+      : { memberId: null, isAdmin: identity.staffRole === "Master admin", staffId: identity.staffId };
+  }
+  if (identity?.memberId) return { memberId: identity.memberId, isAdmin: false, staffId: null };
+  return SIGNED_OUT;
+}
+
+function friendlyAuthError(error) {
+  const msg = error?.message || String(error || "");
+  if (/invalid login credentials/i.test(msg)) return "That email and password don't match. Check them and try again.";
+  if (/email not confirmed/i.test(msg)) return "Please confirm your email first. We sent you a link when you registered.";
+  if (/STAFF_NOT_INVITED|database error saving new user/i.test(msg))
+    return "This email hasn't been added as a staff account yet. Ask a master admin to add you first.";
+  if (/rate limit|too many/i.test(msg)) return "Too many attempts. Please wait a minute and try again.";
+  if (/password should be|weak password/i.test(msg)) return "Choose a longer password: at least 8 characters.";
+  if (/failed to fetch|network/i.test(msg)) return "We couldn't reach the server. Check your connection and try again.";
+  return msg || "Something went wrong. Please try again.";
+}
+
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
-  const [state, setState] = useState(loadInitialState);
+  const remote = backendEnabled;
+  const [state, setState] = useState(() => (remote ? emptyState() : loadInitialState()));
+  const [ready, setReady] = useState(!remote);
+  const [syncError, setSyncError] = useState("");
+  const [recovering, setRecovering] = useState(false);
+  const [who, setWho] = useState("");
+  const saved = useRef(null); // last state known to match the database
+  const identityRef = useRef(null);
+  const loadRef = useRef(null);
 
+  // Local mode: keep everything in this browser.
   useEffect(() => {
+    if (remote) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // storage full / unavailable — prototype continues in-memory
+      // storage full or unavailable: carry on in memory
     }
-  }, [state]);
+  }, [state, remote]);
+
+  // Backend mode: read everything this person may see.
+  const loadAll = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    const identity = data.session ? await fetchIdentity() : null;
+    const collections = await loadCollections(identity && (identity.memberId || identity.staffId) ? identity : null);
+    identityRef.current = identity;
+    setState((prev) => {
+      const next = {
+        ...prev,
+        ...collections,
+        siteSettings: collections.siteSettings || prev.siteSettings,
+        session: sessionFor(identity),
+      };
+      saved.current = pickSaved(next);
+      return next;
+    });
+    setWho(`${identity?.memberId || ""}|${identity?.staffId || ""}`);
+    setReady(true);
+    return identity;
+  }, []);
+
+  useEffect(() => {
+    loadRef.current = loadAll;
+  }, [loadAll]);
+
+  useEffect(() => {
+    if (!remote) return undefined;
+    loadRef.current().catch((e) => {
+      console.error(e);
+      setSyncError("We couldn't load your data. Check your connection and refresh the page.");
+      setReady(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      // Run outside the auth callback, as Supabase recommends.
+      if (event === "SIGNED_OUT") setTimeout(() => loadRef.current().catch(console.error), 0);
+    });
+    // Tidy the ?code= left by email links once the session is set.
+    if (window.location.search.includes("code=")) {
+      supabase.auth.getSession().then(() => {
+        window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash || "#/"}`);
+      });
+    }
+    return () => sub.subscription.unsubscribe();
+  }, [remote]);
+
+  // Backend mode: save whatever changed.
+  useEffect(() => {
+    if (!remote || !saved.current) return;
+    const prev = saved.current;
+    const next = pickSaved(state);
+    saved.current = next;
+    const id = identityRef.current;
+    if (!id || !(id.memberId || id.staffId)) return;
+    pushChanges(prev, next, { memberId: id.memberId, isStaff: !!id.staffId }).catch((e) => {
+      console.error(e);
+      setSyncError(
+        /cannot post in community chat/i.test(e?.message || "")
+          ? "You can't post in community chat at the moment."
+          : "We couldn't save your last change. Your data has been reloaded; please try again."
+      );
+      loadRef.current().catch(console.error);
+    });
+  }, [state, remote]);
+
+  // Backend mode: live updates from other people.
+  useEffect(() => {
+    if (!remote || !who) return undefined;
+    return subscribe((key, change) => {
+      setState((prev) => {
+        if (change.type === "settings") {
+          if (saved.current) saved.current = { ...saved.current, siteSettings: change.item };
+          return { ...prev, siteSettings: change.item };
+        }
+        const list = applyChange(prev[key], change);
+        if (saved.current) saved.current = { ...saved.current, [key]: list };
+        return { ...prev, [key]: list };
+      });
+    });
+  }, [remote, who]);
 
   const actions = useMemo(() => {
     const update = (key, updater) =>
@@ -118,8 +256,101 @@ export function AppProvider({ children }) {
         };
       });
 
+    const endSession = () => {
+      setState((prev) => ({ ...prev, session: SIGNED_OUT }));
+      if (backendEnabled) supabase.auth.signOut().catch(console.error);
+    };
+
     return {
-      // ---------- auth ----------
+      // ---------- auth with the backend (email and password) ----------
+      // area: "member" | "commission" | "master" — which sign-in page was used.
+      async signIn(email, password, area = "member") {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) return { error: friendlyAuthError(error) };
+        const identity = await loadRef.current();
+        const wrongPlace =
+          area === "member"
+            ? !identity?.memberId
+            : area === "commission"
+            ? !(identity?.staffId && (identity.staffArea === "commission" || identity.staffRole === "Master admin"))
+            : !(identity?.staffId && identity.staffArea !== "commission");
+        if (wrongPlace) {
+          await supabase.auth.signOut();
+          await loadRef.current();
+          const msg =
+            area === "member"
+              ? "This is a staff account. Please use the staff sign-in page."
+              : area === "commission"
+              ? "This account isn't a Commission staff account."
+              : "This account isn't a master console account. Commission staff sign in at the Commission desk.";
+          return { error: msg };
+        }
+        if (area === "member" && ["suspended", "removed"].includes(identity.memberStatus)) {
+          await supabase.auth.signOut();
+          await loadRef.current();
+          return {
+            error:
+              identity.memberStatus === "suspended"
+                ? "This account is suspended. Contact the High Commission to appeal."
+                : "This account has been removed. Contact the High Commission if you think this is a mistake.",
+          };
+        }
+        if (area === "master") mutate((p) => p, "Signed in to the master area");
+        return { identity };
+      },
+      async signUpMember(form, password) {
+        const { data, error } = await supabase.auth.signUp({
+          email: form.email.trim(),
+          password,
+          options: {
+            emailRedirectTo: siteUrl(),
+            data: {
+              kind: "member",
+              fullName: form.fullName,
+              city: form.city,
+              phone: form.phone,
+              isYouth: !!form.isYouth,
+              idRef: form.idRef,
+            },
+          },
+        });
+        if (error) return { error: friendlyAuthError(error) };
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+          return { error: "An account with this email already exists. Try logging in instead." };
+        if (data.session) {
+          await loadRef.current();
+          return { signedIn: true };
+        }
+        return { needsConfirmation: true };
+      },
+      async signUpStaff(email, password) {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: siteUrl(), data: { kind: "staff" } },
+        });
+        if (error) return { error: friendlyAuthError(error) };
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+          return { error: "This staff account already has a password. Sign in instead, or reset your password." };
+        if (data.session) {
+          await loadRef.current();
+          return { signedIn: true };
+        }
+        return { needsConfirmation: true };
+      },
+      async requestPasswordReset(email) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: siteUrl() });
+        return error ? { error: friendlyAuthError(error) } : { ok: true };
+      },
+      async setNewPassword(password) {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) return { error: friendlyAuthError(error) };
+        setRecovering(false);
+        await loadRef.current();
+        return { ok: true };
+      },
+
+      // ---------- auth (local mode) ----------
       registerMember(data) {
         const id = makeId("mem");
         const member = {
@@ -158,13 +389,13 @@ export function AppProvider({ children }) {
         return found;
       },
       logout() {
-        setState((prev) => ({ ...prev, session: { memberId: null, isAdmin: false, staffId: null } }));
+        endSession();
       },
       loginAdmin() {
         setState((prev) => ({ ...prev, session: { memberId: null, isAdmin: true, staffId: null } }));
       },
       logoutAdmin() {
-        setState((prev) => ({ ...prev, session: { memberId: null, isAdmin: false, staffId: null } }));
+        endSession();
       },
       loginStaff(email) {
         let found = null;
@@ -196,7 +427,7 @@ export function AppProvider({ children }) {
         return found;
       },
       logoutStaff() {
-        setState((prev) => ({ ...prev, session: { memberId: null, isAdmin: false, staffId: null } }));
+        endSession();
       },
 
       // ---------- consular ----------
@@ -674,7 +905,19 @@ export function AppProvider({ children }) {
     : null;
   const can = (section) => !!currentStaff && (ROLES[currentStaff.role] || []).includes(section);
 
-  const value = { state, actions, currentMember, currentStaff, commissionStaff, can };
+  const value = {
+    state,
+    actions,
+    currentMember,
+    currentStaff,
+    commissionStaff,
+    can,
+    backendEnabled: remote,
+    ready,
+    recovering,
+    syncError,
+    clearSyncError: () => setSyncError(""),
+  };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

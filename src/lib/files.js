@@ -1,5 +1,6 @@
-// Client-side file handling for document uploads. Files are stored on the
-// application as data URLs; images are downscaled so they stay small.
+// Client-side file handling for document uploads. New files are read as data
+// URLs (images are downscaled so they stay small). With the backend on, they are
+// moved to private storage when saved and opened through short-lived links.
 
 export const ACCEPT = ".pdf,.jpg,.jpeg,.png";
 export const MAX_FILE_BYTES = 1.5 * 1024 * 1024;
@@ -56,7 +57,31 @@ async function toBlob(dataUrl) {
   return res.blob();
 }
 
+// Files saved in the database's storage are opened with a short-lived link.
+async function storedUrl(doc, download) {
+  const { signedDocumentUrl } = await import("./remote");
+  return signedDocumentUrl(doc.storagePath, download ? doc.name : undefined);
+}
+
 export async function openDocument(doc) {
+  if (!doc.dataUrl && doc.storagePath) {
+    // Open the tab during the click so popup blockers allow it, then point it at the file.
+    const w = window.open("", "_blank");
+    try {
+      const url = await storedUrl(doc);
+      if (w) {
+        w.opener = null;
+        w.location.href = url;
+      } else {
+        window.location.href = url;
+      }
+    } catch (e) {
+      if (w) w.close();
+      alert("That document could not be opened. Please try again.");
+      console.error(e);
+    }
+    return;
+  }
   const blob = await toBlob(doc.dataUrl);
   const url = URL.createObjectURL(blob);
   window.open(url, "_blank", "noopener");
@@ -64,11 +89,10 @@ export async function openDocument(doc) {
 }
 
 export async function downloadDocument(doc) {
-  const blob = await toBlob(doc.dataUrl);
-  const url = URL.createObjectURL(blob);
+  const url = !doc.dataUrl && doc.storagePath ? await storedUrl(doc, true) : URL.createObjectURL(await toBlob(doc.dataUrl));
   const a = document.createElement("a");
   a.href = url;
   a.download = doc.name;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  if (url.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
