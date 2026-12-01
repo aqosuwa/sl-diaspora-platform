@@ -107,8 +107,11 @@ export default function Register() {
             className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-black/20 accent-[#0a4d36]"
           />
           <span>
-            <span className="font-medium">I'm part of the youth community</span>
-            <span className="block text-xs text-muted">Under 30 or second-generation. Unlocks the Youth board and group chat.</span>
+            <span className="font-medium">Add me to Youth Connection</span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+              For members under 30 and second-generation Sierra Leoneans growing up in the UK. You&rsquo;ll get the youth board,
+              the youth group chat, mentoring and youth events. You can change this later.
+            </span>
           </span>
         </label>
 

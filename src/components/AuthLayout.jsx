@@ -15,7 +15,7 @@ export default function AuthLayout({ side, icon, eyebrow, title, sub, children, 
         <span className="grid-tile bright hidden lg:block" style={{ left: 64 * 6, top: 64 * 2 }} />
         <span className="grid-tile hidden lg:block" style={{ left: 64 * 2, top: 64 * 7 }} />
         <span className="grid-tile hidden lg:block" style={{ left: 64 * 7, top: 64 * 9 }} />
-        <div className="flex h-full flex-col px-5 py-5 sm:px-8 lg:px-12 lg:py-10">
+        <div className="no-scrollbar flex h-full flex-col px-5 py-5 sm:px-8 lg:overflow-y-auto lg:px-12 lg:py-10 [@media(max-height:720px)]:lg:py-6">
           <Link to="/" className="flex items-center gap-2.5 self-start">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-gold ring-1 ring-white/15">
               <Icon name="shield" size={17} />
@@ -26,7 +26,7 @@ export default function AuthLayout({ side, icon, eyebrow, title, sub, children, 
             </span>
           </Link>
 
-          <div className="hidden flex-1 flex-col justify-center py-10 lg:flex">
+          <div className="hidden flex-1 flex-col justify-center py-10 lg:flex [@media(max-height:720px)]:py-6">
             <span className="eyebrow eyebrow-dark self-start">{side.eyebrow}</span>
             <h2 className="mt-5 max-w-md text-[2.6rem] leading-[1.05]">{side.headline}</h2>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/70">{side.body}</p>
@@ -40,7 +40,7 @@ export default function AuthLayout({ side, icon, eyebrow, title, sub, children, 
                 </li>
               ))}
             </ul>
-            {side.card && <div className="mt-10 max-w-sm">{side.card}</div>}
+            {side.card && <div className="mt-10 max-w-sm [@media(max-height:720px)]:hidden">{side.card}</div>}
           </div>
 
           <p className="hidden text-xs text-white/45 lg:block">&copy; 2026 Sierra Leone High Commission, UK</p>
@@ -97,7 +97,7 @@ export function QuickPick({ title = "Quick sign in", sub, items }) {
               <span className="block truncate text-sm font-medium text-charcoal">{it.name}</span>
               <span className="block truncate text-xs text-muted">{it.sub}</span>
             </span>
-            {it.meta && <span className="whitespace-nowrap text-[11px] font-medium text-muted">{it.meta}</span>}
+            {it.meta && <span className="hidden whitespace-nowrap text-[11px] font-medium text-muted min-[400px]:inline">{it.meta}</span>}
             <Icon name="arrowRight" size={14} className="flex-shrink-0 text-green opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
           </button>
         ))}

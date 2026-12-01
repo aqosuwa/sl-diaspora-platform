@@ -4,7 +4,7 @@ import { useApp } from "../../context/AppContext";
 import Icon from "../../components/Icon";
 import { routeForQuery } from "../../lib/search";
 import { CASE_TYPES } from "../../data/formSchemas";
-import { FEES, PAYMENT_METHODS, gbp } from "../../data/payments";
+import { FEES, PAYMENT_METHODS, SLE_PER_GBP, sle } from "../../data/payments";
 
 const STEPS = [
   { title: "Apply", body: "Fill in the form once. We tell you which documents to bring and check the details before you submit." },
@@ -193,12 +193,12 @@ export default function Landing() {
               to="/consular"
               className="rise inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-1 pr-3 text-xs font-medium text-white/80 ring-1 ring-white/15 transition hover:bg-white/10"
             >
-              <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-green-dark">New</span>
+              <span className="flex-shrink-0 whitespace-nowrap rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-green-dark">New</span>
               National ID renewals are now online
               <Icon name="arrowRight" size={12} />
             </Link>
 
-            <h1 className="rise rise-2 mt-6 text-[2.5rem] leading-[1.05] sm:text-[3.6rem] lg:text-[4rem]">
+            <h1 className="rise rise-2 mt-6 text-[2.15rem] leading-[1.06] min-[400px]:text-[2.5rem] sm:text-[3.6rem] lg:text-[4rem]">
               {state.siteSettings?.heroHeadline || "Passports, ID cards and visas, without the trip to the High Commission."}
             </h1>
             <p className="rise rise-3 mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-white/70 sm:text-lg">
@@ -297,6 +297,55 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* ---------- Fees ---------- */}
+      <section id="fees" className="scroll-mt-20 bg-white">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
+          <SectionHead
+            eyebrow="Fees"
+            title="Clear fees, paid online"
+            body="What each consular service costs. Pay in pounds by card or bank transfer, or in Leones with Orange Money or Afrimoney."
+          />
+          <div className="mt-10 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-5 sm:[&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
+            {CASE_TYPES.map((t) => {
+              const featured = t === "Passport Renewal";
+              return (
+                <Link
+                  key={t}
+                  to="/consular"
+                  className={`group relative flex items-center gap-4 overflow-hidden rounded-3xl p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-lift sm:p-5 lg:flex-col lg:items-start lg:gap-0 ${
+                    featured ? "night text-white" : "bg-cream text-ink ring-1 ring-green-dark/[0.06]"
+                  }`}
+                >
+                  {featured && (
+                    <span className="absolute right-3 top-3 rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-green-dark lg:static lg:order-first lg:mb-3">
+                      Most requested
+                    </span>
+                  )}
+                  <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl ${featured ? "bg-white/10 text-gold ring-1 ring-white/15" : "bg-white text-green ring-1 ring-green-dark/[0.06]"}`}>
+                    <Icon name={t.includes("ID") ? "idcard" : "passport"} size={20} />
+                  </span>
+                  <span className={`min-w-0 flex-1 lg:mt-5 lg:flex-none ${featured ? "pt-5 lg:pt-0" : ""}`}>
+                    <span className={`block text-[14px] font-medium leading-snug ${featured ? "text-white/85" : "text-charcoal"}`}>{t}</span>
+                    <span className={`mt-0.5 block text-xs ${featured ? "text-white/55" : "text-muted"}`}>≈ {sle(FEES[t])} by mobile money</span>
+                  </span>
+                  <span className={`flex-shrink-0 text-right lg:mt-auto lg:pt-5 lg:text-left ${featured ? "pt-5" : ""}`}>
+                    <span className={`block font-display text-[1.9rem] font-semibold leading-none tracking-tight lg:text-[2.4rem] ${featured ? "text-white" : "text-green-dark"}`}>
+                      £{FEES[t]}
+                    </span>
+                    <span className={`mt-1.5 hidden items-center gap-1 text-sm font-semibold lg:flex ${featured ? "text-gold" : "text-green"}`}>
+                      Apply <Icon name="arrowRight" size={14} className="transition group-hover:translate-x-1" />
+                    </span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+          <p className="mx-auto mt-6 max-w-2xl text-center text-xs leading-relaxed text-muted">
+            Fees are in pounds sterling. Leone amounts are an estimate at £1 = Le {SLE_PER_GBP}; the exact amount is shown when you pay.
+          </p>
+        </div>
+      </section>
+
       {/* ---------- Stats ---------- */}
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
         <div className="grid gap-10 sm:grid-cols-3 sm:gap-0">
@@ -321,35 +370,48 @@ export default function Landing() {
         />
 
         <div className="mt-10 grid gap-4 lg:grid-cols-2">
-          {/* Launcher */}
-          <div className="rounded-3xl bg-white p-5 ring-1 ring-green-dark/[0.07] sm:p-7">
-            <div className="flex items-baseline justify-between gap-3">
-              <h3 className="text-xl">Start an application</h3>
-              <span className="text-xs font-semibold text-muted">Fees in GBP</span>
-            </div>
-            <ul className="mt-4 divide-y divide-green-dark/[0.07]">
-              {CASE_TYPES.map((t) => (
-                <li key={t}>
-                  <Link to="/consular" className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-3.5 transition hover:bg-cream">
-                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-green-50 text-green">
-                      <Icon name={t.includes("ID") ? "idcard" : "passport"} size={19} />
+          {/* Consular services */}
+          <Link to="/consular" className="group flex flex-col rounded-3xl bg-white p-5 ring-1 ring-green-dark/[0.07] transition hover:-translate-y-0.5 hover:shadow-lift sm:p-7">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green">
+              <Icon name="passport" size={19} />
+            </span>
+            <h3 className="mt-5 text-xl">Consular services</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              Apply for a new passport, renew a passport or National ID card, apply for a visa, or request an emergency travel
+              certificate. Upload your documents, pay online and follow every step.
+            </p>
+            <div className="mt-6 rounded-2xl bg-cream p-4" aria-hidden="true">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[13px] font-semibold text-charcoal">Passport Renewal</span>
+                <span className="rounded-full bg-blue/10 px-2.5 py-1 text-[11px] font-semibold text-blue-dark">Processing</span>
+              </div>
+              <ol className="mt-4 space-y-3">
+                {[
+                  ["Submitted", "Payment of £95.00 confirmed", true],
+                  ["Under review", "Documents checked", true],
+                  ["Processing", "Sent to Freetown for issuance", true],
+                  ["Ready to collect", "We will message you", false],
+                ].map(([label, detail, done], i) => (
+                  <li key={label} className="flex items-start gap-3">
+                    <span
+                      className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full ${
+                        done ? (i === 2 ? "bg-gold text-green-dark" : "bg-green text-white") : "bg-white text-muted ring-1 ring-green-dark/15"
+                      }`}
+                    >
+                      {done ? <Icon name="check" size={11} strokeWidth={2.6} /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
                     </span>
-                    <span className="min-w-0 flex-1 text-[15px] font-medium leading-snug">{t}</span>
-                    <span className="font-display text-lg font-semibold tracking-tight text-green-dark">{gbp(FEES[t])}</span>
-                    <Icon name="arrowRight" size={15} className="text-green transition group-hover:translate-x-1" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 flex items-center gap-2.5 rounded-2xl bg-cream px-3.5 py-3 text-xs font-medium text-muted">
-              <span className="flex flex-shrink-0 gap-1" aria-hidden="true">
-                {PAYMENT_METHODS.map((m) => (
-                  <span key={m.id} className="h-3.5 w-3.5 rounded-full" style={{ background: m.color }} />
+                    <span>
+                      <span className={`block text-[13px] font-medium ${done ? "text-charcoal" : "text-muted"}`}>{label}</span>
+                      <span className="block text-xs text-muted">{detail}</span>
+                    </span>
+                  </li>
                 ))}
-              </span>
-              Pay with Orange Money, Afrimoney, Visa, Mastercard or bank transfer.
+              </ol>
             </div>
-          </div>
+            <span className="mt-auto flex items-center gap-1.5 pt-6 text-sm font-semibold text-green">
+              Start an application <Icon name="arrowRight" size={14} className="transition group-hover:translate-x-1" />
+            </span>
+          </Link>
 
           <div className="grid gap-4">
             {/* Dark glowing card */}

@@ -76,8 +76,11 @@ export default function Navbar() {
     setQuery("");
   }
 
+  // Signed-in members have their full menu in the sidebar, so on the public
+  // pages the desktop bar keeps the short public list; the phone menu lists everything.
+  const mobileLinks = currentMember ? memberLinks : null;
   const links = currentMember
-    ? memberLinks
+    ? publicLinks
     : isStaff
     ? [
         { to: "/master", label: "Master admin" },
@@ -97,13 +100,13 @@ export default function Navbar() {
         <span className="s3" />
       </div>
       <div className={dark ? "border-b border-white/[0.07] bg-night text-white" : "border-b border-green-dark/[0.07] bg-white/85 backdrop-blur-xl"}>
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-          <Link to="/" className="flex min-w-0 flex-shrink-0 items-center gap-3">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
+          <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-3">
             <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl text-gold ${dark ? "bg-white/10 ring-1 ring-white/15" : "bg-gradient-to-br from-green to-green-dark shadow-card"}`}>
               <Icon name="shield" size={18} />
             </span>
             <span className="min-w-0 leading-tight">
-              <span className={`block whitespace-nowrap font-display text-[16.5px] font-semibold tracking-tight ${dark ? "text-white" : "text-green-dark"}`}>
+              <span className={`block truncate whitespace-nowrap font-display text-[15px] font-semibold tracking-tight min-[380px]:text-[16.5px] ${dark ? "text-white" : "text-green-dark"}`}>
                 Diaspora Connect
               </span>
               <span className={`hidden whitespace-nowrap text-[11px] font-medium min-[430px]:block ${dark ? "text-white/55" : "text-muted"}`}>
@@ -120,7 +123,7 @@ export default function Navbar() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-shrink-0 items-center gap-1.5 sm:gap-2">
             <form onSubmit={handleSearch} className="hidden min-[1360px]:flex">
               <label className="relative">
                 <span className="sr-only">Search services</span>
@@ -138,19 +141,19 @@ export default function Navbar() {
 
             {currentMember && (
               <Link
-                to="/profile"
-                className={`hidden items-center gap-2 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-sm font-semibold sm:flex ${dark ? "text-white hover:bg-white/10" : "text-ink hover:bg-black/[0.04]"}`}
+                to="/dashboard"
+                className={`flex items-center gap-2 whitespace-nowrap rounded-full py-1 pl-1 pr-3.5 text-sm font-semibold transition ${dark ? "bg-white text-green-dark hover:bg-green-50" : "bg-green text-white hover:bg-green-dark"}`}
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-sm font-bold text-green-dark">
                   {initial}
                 </span>
-                {currentMember.fullName.split(" ")[0]}
+                <span className="hidden min-[380px]:inline">My dashboard</span>
               </Link>
             )}
             {(currentMember || isAdmin) && (
               <button
                 onClick={handleLogout}
-                className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${dark ? "border-white/20 text-white hover:bg-white/10" : "border-green-dark/15 text-green-dark hover:border-green hover:bg-green-50"}`}
+                className={`hidden whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition sm:inline-flex ${dark ? "border-white/20 text-white hover:bg-white/10" : "border-green-dark/15 text-green-dark hover:border-green hover:bg-green-50"}`}
               >
                 <span>Log out<span className="hidden sm:inline">{isAdmin ? " of staff" : ""}</span></span>
               </button>
@@ -197,7 +200,7 @@ export default function Navbar() {
               </button>
             </form>
             <div className="flex flex-col gap-1">
-              {links.map((l) => (
+              {(mobileLinks || links).map((l) => (
                 <NavLink key={l.to} to={l.to} end={l.to === "/admin" || l.to === "/master"} className={mobileLinkClass}>
                   {l.label}
                 </NavLink>
@@ -206,6 +209,11 @@ export default function Navbar() {
                 <NavLink to="/profile" className={mobileLinkClass}>
                   My profile
                 </NavLink>
+              )}
+              {(currentMember || isAdmin) && (
+                <button onClick={handleLogout} className="mt-2 rounded-xl border border-green-dark/15 px-3 py-3 text-left text-base font-semibold text-green-dark">
+                  Log out{isAdmin ? " of staff" : ""}
+                </button>
               )}
               {!currentMember && !isAdmin && (
                 <>

@@ -177,16 +177,16 @@ export default function Dashboard() {
                   <tr className="whitespace-nowrap text-[11px] font-medium uppercase tracking-wider text-muted">
                     <th className="pb-2 font-medium">Application</th>
                     <th className="hidden pb-2 font-medium sm:table-cell">Submitted</th>
-                    <th className="pb-2 font-medium">Fee</th>
+                    <th className="hidden pb-2 font-medium min-[400px]:table-cell">Fee</th>
                     <th className="pb-2 text-right font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {myCases.slice(0, 5).map((c) => (
                     <tr key={c.id} className="border-t border-dashed border-green-dark/10">
-                      <td className="whitespace-nowrap py-3 pr-3">
+                      <td className="py-3 pr-3">
                         <Link to="/consular" className="flex items-center gap-3">
-                          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-green-50 text-green">
+                          <span className="hidden h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-green-50 text-green min-[400px]:flex">
                             <Icon name={c.type.includes("ID") ? "idcard" : "passport"} size={16} />
                           </span>
                           <span>
@@ -198,7 +198,7 @@ export default function Dashboard() {
                       <td className="hidden whitespace-nowrap py-3 pr-3 text-muted sm:table-cell">
                         {new Date(c.submittedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                       </td>
-                      <td className="whitespace-nowrap py-3 pr-3">
+                      <td className="hidden whitespace-nowrap py-3 pr-3 min-[400px]:table-cell">
                         {c.payment ? (
                           <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-gold/90 px-2.5 text-xs font-semibold text-green-dark">
                             {gbp(c.payment.amount)}

@@ -10,11 +10,12 @@ export default function Profile() {
   const { currentMember, actions } = useApp();
   const [phone, setPhone] = useState(currentMember.phone);
   const [city, setCity] = useState(currentMember.city);
+  const [isYouth, setIsYouth] = useState(!!currentMember.isYouth);
   const [saved, setSaved] = useState(false);
 
   function handleSave(e) {
     e.preventDefault();
-    actions.updateMemberProfile?.(currentMember.id, { phone, city });
+    actions.updateMemberProfile?.(currentMember.id, { phone, city, isYouth });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -23,7 +24,7 @@ export default function Profile() {
     { label: "ID reference", value: currentMember.idRef, mono: true },
     { label: "Joined", value: new Date(currentMember.joinedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) },
     { label: "City", value: currentMember.city },
-    { label: "Youth community", value: currentMember.isYouth ? "Yes" : "No" },
+    { label: "Youth Connection", value: currentMember.isYouth ? "Member" : "Not joined" },
   ];
 
   return (
@@ -75,6 +76,21 @@ export default function Profile() {
                 </Select>
               </Field>
             </div>
+            <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-[#f5f8f6] px-3.5 py-3 text-sm text-charcoal ring-1 ring-green-dark/[0.05] transition hover:bg-green-50">
+              <input
+                type="checkbox"
+                checked={isYouth}
+                onChange={(e) => setIsYouth(e.target.checked)}
+                className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-black/20 accent-[#0a4d36]"
+              />
+              <span>
+                <span className="font-medium">Youth Connection</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                  For members under 30 and second-generation Sierra Leoneans growing up in the UK: the youth board, group chat,
+                  mentoring and youth events.
+                </span>
+              </span>
+            </label>
             <div className="mt-6 flex justify-end">
               <button type="submit" className="btn-primary">
                 {saved ? "Saved ✓" : "Save changes"}
