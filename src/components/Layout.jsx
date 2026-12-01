@@ -22,6 +22,8 @@ const MEMBER_NAV = [
   { to: "/profile", label: "My profile", icon: "user" },
 ];
 
+const AUTH_PATHS = ["/login", "/register", "/admin/login", "/master/login"];
+
 const FACE_COLOURS = ["#e3b341", "#1eb53a", "#0f6aa6", "#f1f5f3", "#c98a2e"];
 
 const topLight =
@@ -172,6 +174,16 @@ export default function Layout() {
       >
         <Outlet />
       </AppShell>
+    );
+  }
+
+  /* ---------- Sign-in and register pages: full screen, no site chrome ---------- */
+  if (AUTH_PATHS.includes(pathname)) {
+    return (
+      <>
+        {bannerEl}
+        <Outlet />
+      </>
     );
   }
 

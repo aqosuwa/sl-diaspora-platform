@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import { Field, Input } from "../../components/FormField";
-import Icon from "../../components/Icon";
+import AuthLayout, { QuickPick, SideCard } from "../../components/AuthLayout";
 
 export default function AdminLogin() {
   const { state, actions } = useApp();
@@ -19,43 +19,57 @@ export default function AdminLogin() {
     navigate("/admin");
   }
 
-  return (
-    <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
-      <div className="rounded-3xl bg-white p-6 shadow-lift ring-1 ring-green-dark/[0.06] sm:p-9">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue/10 text-blue">
-          <Icon name="shield" size={22} />
+  const newCases = state.consularCases.filter((c) => c.status === "Submitted").length;
+  const pending = state.members.filter((m) => m.verificationStatus === "pending" && m.status !== "removed").length;
+
+  const side = {
+    eyebrow: "Commission desk",
+    headline: "Casework for the diaspora, in one place",
+    body: "Review consular applications, verify members and match confidential referrals to trusted professionals.",
+    points: [
+      { icon: "passport", text: "Progress passport, ID, visa and travel cases" },
+      { icon: "idcard", text: "Verify member and professional accounts" },
+      { icon: "lock", text: "Referrals stay between the member and caseworkers" },
+    ],
+    card: (
+      <SideCard label="Waiting for the desk" value={`${newCases + pending} items`}>
+        <span className="text-right text-[11px] leading-snug text-white/60">
+          {newCases} new cases
+          <br />
+          {pending} verifications
         </span>
-        <h1 className="mt-4 text-3xl">Commission staff sign in</h1>
-        <p className="mt-1 text-sm text-muted">
-          For Sierra Leone High Commission, UK caseworkers handling consular cases and referrals.
-        </p>
-        <form onSubmit={(e) => { e.preventDefault(); enter(email); }} className="mt-6 space-y-4">
-          <Field label="Work email">
-            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@slhc.gov.sl" />
-          </Field>
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          <button type="submit" className="btn-primary w-full">Sign in</button>
-        </form>
-        <div className="mt-8 rounded-2xl bg-cream p-4">
-          <p className="text-sm font-medium text-ink">Quick sign in</p>
-          <p className="text-xs text-mute">Continue as a Commission staff account.</p>
-          <div className="mt-3 flex flex-col gap-2">
-            {state.staff.filter((s) => s.area === "commission" && s.active).map((s) => (
-              <button
-                key={s.id}
-                onClick={() => enter(s.email)}
-                className="flex items-center justify-between rounded-xl bg-white px-3.5 py-2.5 text-left text-sm shadow-card ring-1 ring-green-dark/[0.06] transition hover:bg-green-50 hover:ring-green/30"
-              >
-                <span className="font-medium text-charcoal">{s.name}</span>
-                <span className="whitespace-nowrap pl-2 text-xs text-muted">{s.role}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <p className="mt-5 text-center text-sm text-muted">
-          Not Commission staff? <Link to="/login" className="font-medium text-green hover:underline">Member login</Link>
-        </p>
-      </div>
-    </div>
+      </SideCard>
+    ),
+  };
+
+  return (
+    <AuthLayout
+      side={side}
+      icon="passport"
+      eyebrow="Staff only"
+      title="Commission staff sign in"
+      sub="For Sierra Leone High Commission, UK caseworkers handling consular cases and referrals."
+      footer={
+        <>
+          Not Commission staff?{" "}
+          <Link to="/login" className="font-semibold text-green hover:underline">Member login</Link>
+        </>
+      }
+    >
+      <form onSubmit={(e) => { e.preventDefault(); enter(email); }} className="space-y-4">
+        <Field label="Work email">
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@slhc.gov.sl" />
+        </Field>
+        {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        <button type="submit" className="btn-primary w-full">Sign in</button>
+      </form>
+
+      <QuickPick
+        sub="Continue as a Commission staff account."
+        items={state.staff
+          .filter((s) => s.area === "commission" && s.active)
+          .map((s) => ({ key: s.id, name: s.name, sub: s.email, meta: s.role, onClick: () => enter(s.email) }))}
+      />
+    </AuthLayout>
   );
 }

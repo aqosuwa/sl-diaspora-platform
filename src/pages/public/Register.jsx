@@ -3,6 +3,27 @@ import { useNavigate, Link } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import { UK_CITIES } from "../../data/seed";
 import { Field, Input, Select } from "../../components/FormField";
+import AuthLayout, { SideCard } from "../../components/AuthLayout";
+
+const SIDE = {
+  eyebrow: "Join the community",
+  headline: "One account for everything the Commission offers",
+  body: "Register once to apply for documents online, request confidential referrals and connect with Sierra Leoneans across the UK.",
+  points: [
+    { icon: "check", text: "Free to join for Sierra Leoneans in the UK" },
+    { icon: "idcard", text: "Verified by Commission caseworkers" },
+    { icon: "lock", text: "Your details are only seen by Commission staff" },
+  ],
+  card: (
+    <SideCard label="Pay the way that works for you" value="4 ways">
+      <span className="flex -space-x-1.5" aria-hidden="true">
+        {["#ff7900", "#7b2d8e", "#1a1f71", "#0a4d36"].map((c) => (
+          <span key={c} className="h-6 w-6 rounded-full ring-2 ring-[#06301f]" style={{ background: c }} />
+        ))}
+      </span>
+    </SideCard>
+  ),
+};
 
 export default function Register() {
   const { actions, state } = useApp();
@@ -27,9 +48,7 @@ export default function Register() {
       setError("Please fill in your full name, email, and ID reference.");
       return;
     }
-    const exists = state.members.some(
-      (m) => m.email.toLowerCase() === form.email.toLowerCase()
-    );
+    const exists = state.members.some((m) => m.email.toLowerCase() === form.email.toLowerCase());
     if (exists) {
       setError("An account with this email already exists. Try logging in instead.");
       return;
@@ -39,83 +58,64 @@ export default function Register() {
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-10 sm:py-16">
-    <div className="rounded-3xl bg-white p-6 shadow-lift ring-1 ring-green-dark/[0.06] sm:p-9">
-      <h1 className="font-serif text-2xl font-bold text-charcoal">Join the Platform</h1>
-      <p className="mt-1 text-sm text-muted">
-        Register as a member of the Sierra Leonean diaspora community in the UK.
-        Your account starts as <span className="font-medium">pending verification</span>.
-      </p>
-
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+    <AuthLayout
+      side={SIDE}
+      eyebrow="Create your account"
+      title="Join the platform"
+      sub={
+        <>
+          Register as a member of the Sierra Leonean diaspora community in the UK. Your account starts as{" "}
+          <span className="font-medium text-charcoal">pending verification</span>.
+        </>
+      }
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/login" className="font-semibold text-green hover:underline">Log in</Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
         <Field label="Full name">
-          <Input
-            value={form.fullName}
-            onChange={(e) => update("fullName", e.target.value)}
-            placeholder="e.g. Aminata Kamara"
-          />
+          <Input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} placeholder="e.g. Aminata Kamara" />
         </Field>
         <Field label="Email address">
-          <Input
-            type="email"
-            value={form.email}
-            onChange={(e) => update("email", e.target.value)}
-            placeholder="you@example.com"
-          />
+          <Input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" />
         </Field>
-        <Field label="Phone number">
-          <Input
-            value={form.phone}
-            onChange={(e) => update("phone", e.target.value)}
-            placeholder="+44 7700 900000"
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Phone number">
+            <Input value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+44 7700 900000" />
+          </Field>
+          <Field label="UK city">
+            <Select value={form.city} onChange={(e) => update("city", e.target.value)}>
+              {UK_CITIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <Field label="Sierra Leonean passport or ID reference" hint="Used by caseworkers to verify your identity.">
+          <Input value={form.idRef} onChange={(e) => update("idRef", e.target.value)} placeholder="SL-PASS-000000" />
         </Field>
-        <Field label="UK city">
-          <Select value={form.city} onChange={(e) => update("city", e.target.value)}>
-            {UK_CITIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field
-          label="Sierra Leonean passport or ID reference"
-          hint="Used by caseworkers to verify your identity."
-        >
-          <Input
-            value={form.idRef}
-            onChange={(e) => update("idRef", e.target.value)}
-            placeholder="SL-PASS-000000"
-          />
-        </Field>
-        <label className="flex items-center gap-2 text-sm text-charcoal">
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-[#f5f8f6] px-3.5 py-3 text-sm text-charcoal ring-1 ring-green-dark/[0.05] transition hover:bg-green-50">
           <input
             type="checkbox"
             checked={form.isYouth}
             onChange={(e) => update("isYouth", e.target.checked)}
-            className="h-4 w-4 rounded border-black/20 text-green focus:ring-green"
+            className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-black/20 accent-[#0a4d36]"
           />
-          I'm part of the youth community (under 30 / second-generation)
+          <span>
+            <span className="font-medium">I'm part of the youth community</span>
+            <span className="block text-xs text-muted">Under 30 or second-generation. Unlocks the Youth board and group chat.</span>
+          </span>
         </label>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-        <button
-          type="submit"
-          className="btn-primary w-full"
-        >
-          Create Account
-        </button>
+        <button type="submit" className="btn-primary w-full">Create account</button>
       </form>
-
-      <p className="mt-5 text-center text-sm text-muted">
-        Already have an account?{" "}
-        <Link to="/login" className="font-medium text-green hover:underline">
-          Log in
-        </Link>
-      </p>
-    </div>
-    </div>
+    </AuthLayout>
   );
 }
