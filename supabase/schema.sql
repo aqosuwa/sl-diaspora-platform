@@ -499,6 +499,17 @@ create policy "own or commission read documents" on storage.objects for select t
   using (bucket_id = 'documents' and ((storage.foldername(name))[1] = public.current_member_id() or public.is_commission()));
 
 -- ---------------------------------------------------------------------------
+-- API access
+-- ---------------------------------------------------------------------------
+-- Let the website's keys reach the tables and functions. What each person can
+-- actually read or change is still decided by the access rules above. Needed
+-- when "Grant API access to new tables automatically" is off in Supabase.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+grant execute on all functions in schema public to anon, authenticated;
+revoke execute on function public.member_directory() from anon;
+
+-- ---------------------------------------------------------------------------
 -- Live updates (chat, case progress, moderation queues)
 -- ---------------------------------------------------------------------------
 do $$
