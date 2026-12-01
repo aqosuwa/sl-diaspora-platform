@@ -3,7 +3,7 @@ import { useApp } from "../../context/AppContext";
 import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
 import { Input, Select } from "../../components/FormField";
-import { PageHead, Tag, smallBtn, fmt } from "./ui";
+import { PageHead, Tag, fmt } from "./ui";
 
 export default function MasterAudit() {
   const { state } = useApp();
@@ -30,7 +30,7 @@ export default function MasterAudit() {
   return (
     <div>
       <PageHead title="Audit log" sub="A record of every admin action: who did what, and when.">
-        <button className={smallBtn} onClick={exportCsv} disabled={rows.length === 0}>Export CSV</button>
+        <button className="btn-ghost-light !w-auto disabled:opacity-50" onClick={exportCsv} disabled={rows.length === 0}>Export CSV</button>
       </PageHead>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search actions" aria-label="Search actions" />

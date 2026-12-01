@@ -1,5 +1,5 @@
 import { useApp } from "../../context/AppContext";
-import AdminNav from "../../components/AdminNav";
+import PageHeader from "../../components/PageHeader";
 import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
 import EmptyState from "../../components/EmptyState";
@@ -34,10 +34,8 @@ export default function AdminVerification() {
 
   return (
     <div>
-      <AdminNav />
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <h1 className="font-serif text-3xl font-bold text-charcoal">Verification Queue</h1>
-        <p className="mt-1 text-sm text-muted">Approve member and professional accounts.</p>
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <PageHeader icon="idcard" eyebrow="Commission desk" title="Verification queue" sub="Approve member and professional accounts." />
 
         <div className="mt-8">
           <h2 className="font-serif text-lg font-semibold text-charcoal">Members</h2>

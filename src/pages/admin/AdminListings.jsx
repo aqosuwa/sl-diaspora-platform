@@ -1,5 +1,5 @@
 import { useApp } from "../../context/AppContext";
-import AdminNav from "../../components/AdminNav";
+import PageHeader from "../../components/PageHeader";
 import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
 import EmptyState from "../../components/EmptyState";
@@ -41,10 +41,8 @@ export default function AdminListings() {
 
   return (
     <div>
-      <AdminNav />
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <h1 className="font-serif text-3xl font-bold text-charcoal">Jobs & Business Moderation</h1>
-        <p className="mt-1 text-sm text-muted">Approve or reject member-submitted listings.</p>
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <PageHeader icon="briefcase" eyebrow="Commission desk" title="Jobs & business moderation" sub="Approve or reject member-submitted listings." />
 
         <div className="mt-8">
           <h2 className="font-serif text-lg font-semibold text-charcoal">Jobs</h2>

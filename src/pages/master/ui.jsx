@@ -1,13 +1,14 @@
+import { useLocation } from "react-router-dom";
 import Modal from "../../components/Modal";
+import PageHeader from "../../components/PageHeader";
+import { SECTIONS } from "../../data/master";
 
 export function PageHead({ title, sub, children }) {
+  const { pathname } = useLocation();
+  const section = SECTIONS.find((s) => s.to === pathname);
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl sm:text-3xl">{title}</h1>
-        {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
-      </div>
-      {children}
+    <div className="mb-5">
+      <PageHeader icon={section?.icon || "key"} eyebrow="Master admin" title={title} sub={sub} actions={children} />
     </div>
   );
 }

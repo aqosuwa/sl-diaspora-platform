@@ -1,7 +1,7 @@
 import Icon from "./Icon";
 
 // Dark green banner at the top of each member page, matching the dashboard.
-export default function PageHeader({ icon, eyebrow, title, sub, action, children }) {
+export default function PageHeader({ icon, eyebrow, title, sub, action, actions, children }) {
   return (
     <div className="night rounded-[1.6rem] px-5 py-6 text-white sm:px-8 sm:py-8">
       <div
@@ -21,10 +21,15 @@ export default function PageHeader({ icon, eyebrow, title, sub, action, children
             {sub && <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/70">{sub}</p>}
           </div>
         </div>
-        {action && (
-          <button onClick={action.onClick} className="btn-gold flex-shrink-0">
-            {action.label}
-          </button>
+        {(action || actions) && (
+          <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
+            {actions}
+            {action && (
+              <button onClick={action.onClick} className="btn-gold flex-shrink-0">
+                {action.label}
+              </button>
+            )}
+          </div>
         )}
       </div>
       {children && <div className="relative mt-5">{children}</div>}

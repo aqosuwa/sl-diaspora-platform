@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useApp } from "../../context/AppContext";
 import { COUNTRIES, citiesFor } from "../../data/seed";
-import AdminNav from "../../components/AdminNav";
+import PageHeader from "../../components/PageHeader";
 import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
 import Modal from "../../components/Modal";
@@ -44,14 +44,8 @@ export default function AdminContent() {
 
   return (
     <div>
-      <AdminNav />
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-serif text-3xl font-bold text-charcoal">Events & News</h1>
-            <p className="mt-1 text-sm text-muted">Publish community events and Commission announcements.</p>
-          </div>
-        </div>
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <PageHeader icon="calendar" eyebrow="Commission desk" title="Events & News" sub="Publish community events and Commission announcements." />
 
         <div className="mt-8">
           <div className="flex items-center justify-between">
@@ -120,7 +114,7 @@ export default function AdminContent() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-5xl px-4 pb-10">
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:px-8">
         <h2 className="font-serif text-lg font-semibold text-charcoal">Youth board</h2>
         <div className="mt-3 space-y-3">
           {(state.youthPosts || []).length === 0 ? (

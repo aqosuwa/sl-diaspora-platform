@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import Card from "../../components/Card";
+import StatCard from "../../components/StatCard";
 import { PageHead, fmt } from "./ui";
 
 export default function MasterOverview() {
@@ -12,29 +13,23 @@ export default function MasterOverview() {
   const suspended = members.filter((m) => m.status === "suspended").length;
 
   const tiles = [
-    { key: "ids", to: "/master/ids", label: "IDs awaiting review", value: pendingIds, warn: pendingIds > 0 },
-    { key: "chats", to: "/master/chats", label: "Flagged chat messages", value: flagged, warn: flagged > 0 },
-    { key: "reports", to: "/master/reports", label: "Open reports", value: reports, warn: reports > 0 },
-    { key: "members", to: "/master/members", label: "Active members", value: members.filter((m) => m.status !== "suspended").length, hint: `${suspended} suspended` },
+    { key: "ids", to: "/master/ids", label: "IDs awaiting review", value: pendingIds, tone: "gold", icon: "idcard", hint: pendingIds ? "Check against profiles" : "All clear" },
+    { key: "chats", to: "/master/chats", label: "Flagged chat messages", value: flagged, tone: "green", icon: "chat", hint: flagged ? "Waiting for a moderator" : "All clear" },
+    { key: "reports", to: "/master/reports", label: "Open reports", value: reports, tone: "night", icon: "flag", hint: reports ? "From members" : "All clear" },
+    { key: "members", to: "/master/members", label: "Active members", value: members.filter((m) => m.status !== "suspended").length, tone: "white", icon: "users", hint: `${suspended} suspended` },
   ].filter((t) => can(t.key));
 
   return (
     <div>
       <PageHead title={`Welcome, ${currentStaff.name.split(" ")[0]}`} sub={`${currentStaff.role}. Here is what needs attention.`} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {tiles.map((t) => (
-          <Link key={t.key} to={t.to}>
-            <Card className="h-full transition hover:shadow-lift">
-              <div className={`font-display text-3xl font-extrabold ${t.warn ? "text-gold-dark" : "text-green-dark"}`}>{t.value}</div>
-              <div className="mt-1 text-sm font-semibold text-charcoal">{t.label}</div>
-              {t.hint && <div className="text-xs text-muted">{t.hint}</div>}
-            </Card>
-          </Link>
+          <StatCard key={t.key} to={t.to} tone={t.tone} label={t.label} value={t.value} hint={t.hint} icon={t.icon} />
         ))}
       </div>
 
       {can("audit") && (
-        <Card className="mt-6">
+        <Card className="mt-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg">Recent activity</h2>
             <Link to="/master/audit" className="text-sm font-semibold text-green hover:underline">View full log</Link>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useApp } from "../../context/AppContext";
-import AdminNav from "../../components/AdminNav";
+import PageHeader from "../../components/PageHeader";
 import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
 import Modal from "../../components/Modal";
@@ -48,12 +48,8 @@ export default function AdminReferrals() {
 
   return (
     <div>
-      <AdminNav />
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <h1 className="font-serif text-3xl font-bold text-charcoal">Referral Management</h1>
-        <p className="mt-1 text-sm text-muted">
-          Confidential — only visible to Commission caseworkers. Match members to verified professionals.
-        </p>
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <PageHeader icon="shieldCheck" eyebrow="Commission desk" title="Referral management" sub="Confidential and only visible to Commission caseworkers. Match members to verified professionals." />
 
         <div className="mt-6 space-y-3">
           {referrals.length === 0 ? (

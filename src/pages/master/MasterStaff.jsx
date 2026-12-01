@@ -37,7 +37,7 @@ export default function MasterStaff() {
   return (
     <div>
       <PageHead title="Staff and roles" sub="Master console and Commission desk accounts are kept separate.">
-        <button className="btn-primary !w-auto" onClick={() => setAdding(true)}>Add staff</button>
+        <button className="btn-gold !w-auto" onClick={() => setAdding(true)}>Add staff</button>
       </PageHead>
       {[["master", "Master console team", "Run the platform: members, moderation, content."], ["commission", "Commission staff", "Handle consular cases and referrals at the Commission desk (/admin). They never see the master console."]].map(([area, heading, blurb]) => (
         <div key={area} className="mb-8">

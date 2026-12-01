@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useApp } from "../../context/AppContext";
-import AdminNav from "../../components/AdminNav";
+import PageHeader from "../../components/PageHeader";
 import Card from "../../components/Card";
 import { DocumentList } from "../../components/DocumentUploader";
 import StatusPill from "../../components/StatusPill";
@@ -38,10 +38,8 @@ export default function AdminConsular() {
 
   return (
     <div>
-      <AdminNav />
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <h1 className="font-serif text-3xl font-bold text-charcoal">Consular Case Management</h1>
-        <p className="mt-1 text-sm text-muted">Review and progress passport, visa, and travel document cases.</p>
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <PageHeader icon="passport" eyebrow="Commission desk" title="Consular case management" sub="Review and progress passport, visa, and travel document cases." />
 
         <div className="mt-6 space-y-3">
           {cases.length === 0 ? (
