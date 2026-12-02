@@ -78,7 +78,8 @@ function MessageText({ text, mine }) {
   );
 }
 
-export default function ChatRoom({ room, title, blurb }) {
+// bare: sits inside another card (the Community page) and fills its height.
+export default function ChatRoom({ room, title, blurb, icon, memberCount, bare = false }) {
   const { state, actions, currentMember } = useApp();
   const [text, setText] = useState("");
   const [files, setFiles] = useState([]);
@@ -157,10 +158,20 @@ export default function ChatRoom({ room, title, blurb }) {
   }
 
   return (
-    <div className="flex min-h-[30rem] flex-col rounded-2xl bg-white shadow-card ring-1 ring-green-dark/[0.06]">
-      <div className="border-b border-green-dark/10 px-5 py-3">
-        <h2 className="font-serif text-lg font-semibold text-charcoal">{title}</h2>
-        <p className="text-xs text-muted">{blurb}</p>
+    <div className={bare ? "flex min-h-0 flex-col bg-white" : "flex min-h-[30rem] flex-col overflow-hidden rounded-[1.6rem] bg-white shadow-[0_1px_2px_rgba(6,48,31,.04),0_20px_40px_-28px_rgba(6,48,31,.35)] ring-1 ring-green-dark/[0.06]"}>
+      <div className="flex items-center gap-3 border-b border-green-dark/[0.07] px-4 py-3.5 sm:px-5">
+        <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-green-dark text-[13px] font-semibold text-gold">
+          {icon || <Icon name="chat" size={18} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-[15px] font-semibold text-charcoal">{title}</h2>
+          <p className="truncate text-xs text-muted">{blurb}</p>
+        </div>
+        {memberCount > 0 && (
+          <span className="hidden flex-shrink-0 items-center gap-1.5 rounded-full bg-[#f3f7f5] px-3 py-1.5 text-xs font-medium text-charcoal sm:flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#1eb53a]" /> {memberCount} member{memberCount === 1 ? "" : "s"}
+          </span>
+        )}
       </div>
 
       {pinned.length > 0 && (
@@ -183,14 +194,26 @@ export default function ChatRoom({ room, title, blurb }) {
         </div>
       )}
 
-      <div ref={boxRef} className="max-h-[30rem] flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5" aria-live="polite">
-        {messages.length === 0 && <p className="text-sm text-muted">No messages yet. Start the conversation.</p>}
+      <div
+        ref={boxRef}
+        className={`flex-1 space-y-3 overflow-y-auto bg-[#f6f9f7] px-4 py-5 sm:px-6 ${bare ? "max-h-[28rem] min-h-[18rem] md:max-h-none md:min-h-0" : "max-h-[30rem] min-h-[16rem]"}`}
+        aria-live="polite"
+      >
+        {messages.length === 0 && (
+          <div className="flex h-full min-h-[14rem] flex-col items-center justify-center text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-green shadow-[0_1px_2px_rgba(6,48,31,.06)] ring-1 ring-green-dark/[0.06]">
+              <Icon name="chat" size={24} />
+            </span>
+            <p className="mt-4 text-[15px] font-semibold text-charcoal">No messages yet</p>
+            <p className="mt-1 max-w-xs text-sm text-muted">Be the first to say hello in {title}.</p>
+          </div>
+        )}
         {messages.map((m) => {
           const mine = m.memberId === currentMember.id;
           const removed = m.modStatus === "removed";
           return (
             <div key={m.id} data-msg={m.id} className={`flex flex-col p-0.5 transition ${mine ? "items-end" : "items-start"}`}>
-              <span className="flex items-center gap-1.5 text-xs text-muted">
+              <span className="flex items-center gap-1.5 text-[11.5px] text-muted">
                 {m.pinned && !removed && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-green-dark">
                     <Icon name="star" size={10} /> Must see
@@ -202,7 +225,7 @@ export default function ChatRoom({ room, title, blurb }) {
               {removed ? (
                 <p className="mt-1 rounded-2xl bg-slate-100 px-3.5 py-2 text-sm italic text-slate-500">Message removed by a moderator</p>
               ) : (
-                <div className={`mt-1 flex max-w-[88%] flex-col gap-2 rounded-2xl px-3.5 py-2.5 text-sm ${m.pinned ? "ring-2 ring-gold/60" : ""} ${mine ? "bg-green text-white" : "bg-cream text-charcoal"}`}>
+                <div className={`mt-1 flex max-w-[85%] flex-col gap-2 rounded-[1.15rem] px-3.5 py-2.5 text-sm leading-relaxed ${m.pinned ? "ring-2 ring-gold/60" : ""} ${mine ? "rounded-br-md bg-green-dark text-white" : "rounded-bl-md bg-white text-charcoal shadow-[0_1px_2px_rgba(6,48,31,.06)] ring-1 ring-green-dark/[0.05]"}`}>
                   {m.text && <p className="whitespace-pre-wrap break-words"><MessageText text={m.text} mine={mine} /></p>}
                   {m.attachments?.map((a) => (
                     <Attachment key={a.id} att={a} mine={mine} />
@@ -248,7 +271,7 @@ export default function ChatRoom({ room, title, blurb }) {
           You can read messages but cannot post right now. Contact the High Commission if you think this is a mistake.
         </p>
       ) : (
-        <form onSubmit={send} className="border-t border-green-dark/10 p-3">
+        <form onSubmit={send} className="border-t border-green-dark/[0.07] bg-white p-3 sm:px-4">
           {(files.length > 0 || fileError || preparing) && (
             <div className="mb-2 space-y-2">
               {files.length > 0 && (
@@ -272,7 +295,7 @@ export default function ChatRoom({ room, title, blurb }) {
               {fileError && <p className="text-xs text-red-600">{fileError}</p>}
             </div>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 rounded-full bg-[#f3f7f5] p-1.5 ring-1 ring-green-dark/[0.06] transition focus-within:ring-green/40">
             <input ref={fileRef} type="file" multiple accept={CHAT_ACCEPT} className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             <button
               type="button"
@@ -280,7 +303,7 @@ export default function ChatRoom({ room, title, blurb }) {
               disabled={files.length >= MAX_ATTACHMENTS}
               aria-label="Attach photos, a video up to 1 minute, or files"
               title="Attach photos, a video up to 1 minute, or files"
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-green ring-1 ring-green-dark/15 transition hover:bg-green-50 disabled:opacity-40"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-green transition hover:bg-white disabled:opacity-40"
             >
               <Icon name="paperclip" size={17} />
             </button>
@@ -290,7 +313,7 @@ export default function ChatRoom({ room, title, blurb }) {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={`Message ${title}`}
-              className="min-w-0 flex-1 rounded-full border-[1.5px] border-green-dark/15 px-4 py-2.5 text-sm outline-none focus:border-green focus:ring-4 focus:ring-green/10"
+              className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm outline-none placeholder:text-muted/70"
             />
             <button
               type="button"
@@ -298,12 +321,17 @@ export default function ChatRoom({ room, title, blurb }) {
               aria-pressed={mustSee}
               aria-label="Ask moderators to make this a must-see for everyone"
               title="Ask moderators to make this a must-see for everyone"
-              className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full ring-1 transition ${mustSee ? "bg-gold text-green-dark ring-gold" : "text-gold-dark ring-green-dark/15 hover:bg-gold/10"}`}
+              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition ${mustSee ? "bg-gold text-green-dark" : "text-gold-dark hover:bg-white"}`}
             >
               <Icon name="star" size={17} />
             </button>
-            <button type="submit" disabled={(!text.trim() && !files.length) || preparing} className="btn-primary !w-auto flex-shrink-0 disabled:opacity-50">
-              Send
+            <button
+              type="submit"
+              disabled={(!text.trim() && !files.length) || preparing}
+              aria-label="Send"
+              className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full bg-green-dark px-4 text-sm font-semibold text-white transition hover:bg-green disabled:opacity-40"
+            >
+              <span className="hidden sm:inline">Send</span> <Icon name="arrowRight" size={15} />
             </button>
           </div>
           {mustSee && (
