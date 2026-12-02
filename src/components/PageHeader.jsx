@@ -8,7 +8,7 @@ export default function PageHeader({ icon, eyebrow, title, sub, action, actions,
     <div className="night rounded-[1.6rem] px-5 py-6 text-white sm:px-8 sm:py-8">
       {pic && (
         <>
-          <img src={pic.src} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity" />
+          <img src={pic.src} alt="" style={{ objectPosition: pic.pos }} className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity" />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#06301f] via-[#06301f]/80 to-[#06301f]/20" aria-hidden="true" />
         </>
       )}
