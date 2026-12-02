@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import { CASE_TYPES, CONSULAR_FORM_SCHEMAS, REQUIRED_DOCUMENTS, serviceIcon } from "../../data/formSchemas";
 import DocumentUploader, { DocumentList } from "../../components/DocumentUploader";
+import { MemberIssued } from "../../components/IssuedDocuments";
 import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
 import EmptyState from "../../components/EmptyState";
@@ -240,6 +241,8 @@ export default function Consular() {
                   )}
                 </div>
               </div>
+
+              <MemberIssued kase={c} />
 
               {c.details && Object.keys(c.details).length > 0 && (
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-sand/60 p-3 text-xs sm:grid-cols-3">

@@ -3,6 +3,7 @@ import { useApp } from "../../context/AppContext";
 import PageHeader from "../../components/PageHeader";
 import Card from "../../components/Card";
 import { DocumentList } from "../../components/DocumentUploader";
+import { StaffIssued } from "../../components/IssuedDocuments";
 import StatusPill from "../../components/StatusPill";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
@@ -71,6 +72,7 @@ export default function AdminConsular() {
                       </div>
                     )}
                     <DocumentList documents={c.documents} canAdd={false} />
+                    <StaffIssued kase={c} />
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     {c.payment && (

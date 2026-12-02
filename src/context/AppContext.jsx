@@ -873,6 +873,58 @@ export function AppProvider({ children }) {
         );
       },
 
+      // A finished certificate or letter, ready for the member to download.
+      addIssuedDocument(caseId, doc) {
+        const at = new Date().toISOString();
+        mutate(
+          (p) => ({
+            ...p,
+            consularCases: p.consularCases.map((c) =>
+              c.id === caseId
+                ? {
+                    ...c,
+                    issuedDocuments: [...(c.issuedDocuments || []), { ...doc, uploadedAt: at }],
+                    timeline: [...c.timeline, { status: c.status, at, note: `${doc.label} is ready to download.` }],
+                  }
+                : c
+            ),
+          }),
+          (p) => `Uploaded ${doc.label} for ${p.consularCases.find((c) => c.id === caseId)?.caseRef || "a case"}`
+        );
+      },
+      removeIssuedDocument(caseId, docId) {
+        mutate(
+          (p) => ({
+            ...p,
+            consularCases: p.consularCases.map((c) => (c.id === caseId ? { ...c, issuedDocuments: (c.issuedDocuments || []).filter((d) => d.id !== docId) } : c)),
+          }),
+          (p) => `Removed an issued document from ${p.consularCases.find((c) => c.id === caseId)?.caseRef || "a case"}`
+        );
+      },
+      // Passport or ID done: record the new expiry date (updates the member's reminders) and how they get it.
+      recordIssued(caseId, { expiry, collection, tracking }) {
+        const at = new Date().toISOString();
+        mutate(
+          (p) => {
+            const kase = p.consularCases.find((c) => c.id === caseId);
+            if (!kase) return p;
+            const key = kase.type.includes("ID") ? "idExpiry" : kase.type.includes("Passport") ? "passportExpiry" : null;
+            const what = kase.type.includes("ID") ? "National ID card" : kase.type.includes("Passport") ? "passport" : "emergency travel certificate";
+            const how = collection === "post" ? `It has been posted${tracking ? ` (tracking ${tracking})` : ""}.` : "It's ready to collect from the High Commission.";
+            return {
+              ...p,
+              consularCases: p.consularCases.map((c) =>
+                c.id === caseId
+                  ? { ...c, issued: { expiry, collection, tracking: tracking || "", at }, timeline: [...c.timeline, { status: c.status, at, note: `Your new ${what} is ready. ${how}` }] }
+                  : c
+              ),
+              members: p.members.map((m) => (m.id === kase.memberId && key && expiry ? { ...m, [key]: expiry } : m)),
+            };
+          },
+          (p) => `Recorded the new document for ${p.consularCases.find((c) => c.id === caseId)?.caseRef || "a case"}`
+        );
+      },
+
       // ---------- admin: referrals ----------
       matchReferral(referralId, professionalId, proList = []) {
         update("referrals", (list) =>

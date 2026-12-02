@@ -407,3 +407,21 @@ export async function removeFlyer(path) {
   if (!path) return;
   await supabase.storage.from(FLYER_BUCKET).remove([path]).catch(() => {});
 }
+
+// ---------- documents the Commission issues (certificates, letters) ----------
+
+export async function uploadIssuedDocument(caseItem, doc) {
+  const safe = (doc.name || "document").replace(/[^\w.-]+/g, "_").slice(-80);
+  const path = `${caseItem.memberId}/${caseItem.id}/issued/${doc.id}-${safe}`;
+  const blob = await dataUrlToBlob(doc.dataUrl);
+  const { error } = await supabase.storage.from(DOC_BUCKET).upload(path, blob, { contentType: doc.type || blob.type, upsert: true });
+  if (error) throw error;
+  // eslint-disable-next-line no-unused-vars
+  const { dataUrl, ...rest } = doc;
+  return { ...rest, storagePath: path };
+}
+
+export async function removeIssuedDocument(path) {
+  if (!path) return;
+  await supabase.storage.from(DOC_BUCKET).remove([path]).catch(() => {});
+}

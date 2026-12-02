@@ -336,6 +336,23 @@ await as(hawa, async () => {
   ok((await q(`select data->'reminders'->0->>'id' r from members where id='${nm.id}'`))[0].r === "rem_1", "staff can send a member a reminder");
 });
 
+// ---------------- Issued documents ----------------
+await as(hawa, async () => {
+  await q(`insert into consular_cases (id, data, member_id) values ('case_iss', '{"id":"case_iss","memberId":"mem_1","type":"Police Clearance Certificate","status":"Completed","issuedDocuments":[{"id":"iss_1","name":"certificate.pdf"}]}', 'mem_1')`);
+  ok(!(await fails(`insert into storage.objects (bucket_id, name) values ('documents', 'mem_1/case_iss/issued/certificate.pdf')`)), "Commission can upload a finished document for a member");
+});
+await as(aminata, async () => {
+  ok((await q("select id from storage.objects where name='mem_1/case_iss/issued/certificate.pdf'")).length === 1, "the member can download their finished document");
+  await q(`update consular_cases set data = data || '{"issuedDocuments":[]}' where id='case_iss'`);
+  ok((await q("select jsonb_array_length(data->'issuedDocuments') n from consular_cases where id='case_iss'"))[0].n === 1, "members can't remove or change issued documents");
+  ok(await fails(`insert into consular_cases (id, data) values ('case_fake', '{"id":"case_fake","type":"Birth Certificate","issuedDocuments":[{"id":"x"}]}')`) ||
+     !(await q("select data from consular_cases where id='case_fake'"))[0]?.data.issuedDocuments, "members can't create an application with issued documents");
+});
+await as(newbie, async () => {
+  ok((await q("select id from storage.objects where name='mem_1/case_iss/issued/certificate.pdf'")).length === 0, "other members can't see someone's issued document");
+  ok(await fails(`insert into storage.objects (bucket_id, name) values ('documents', 'mem_1/case_iss/issued/fake.pdf')`), "members can't upload into someone else's issued folder");
+});
+
 // ---------------- Event flyers ----------------
 await as(hawa, async () => {
   ok(!(await fails(`insert into storage.objects (bucket_id, name) values ('event-flyers', 'evt_1/flyer.jpg')`)), "staff can upload an event flyer");

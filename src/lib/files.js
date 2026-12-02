@@ -38,7 +38,9 @@ function shrinkImage(dataUrl, maxSide = 1400, quality = 0.8) {
 }
 
 // Returns { name, size, type, dataUrl } or throws an Error with a user-facing message.
-export async function prepareFile(file) {
+export const MAX_ISSUED_BYTES = 8 * 1024 * 1024;
+
+export async function prepareFile(file, { maxBytes = MAX_FILE_BYTES } = {}) {
   const okType = /^(application\/pdf|image\/(jpeg|png))$/.test(file.type) || /\.(pdf|jpe?g|png)$/i.test(file.name);
   if (!okType) throw new Error("Upload a PDF, JPG or PNG file.");
   let dataUrl = await readAsDataUrl(file);
@@ -48,7 +50,7 @@ export async function prepareFile(file) {
     type = "image/jpeg";
   }
   const size = Math.round((dataUrl.length - dataUrl.indexOf(",") - 1) * 0.75);
-  if (size > MAX_FILE_BYTES) throw new Error(`${file.name} is too large. The limit is ${formatSize(MAX_FILE_BYTES)} per file.`);
+  if (size > maxBytes) throw new Error(`${file.name} is too large. The limit is ${formatSize(maxBytes)} per file.`);
   return { name: file.name, size, type, dataUrl };
 }
 
@@ -95,4 +97,34 @@ export async function downloadDocument(doc) {
   a.download = doc.name;
   a.click();
   if (url.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// Physical documents (collected or posted) versus certificates and letters
+// the member can download.
+export const PHYSICAL_TYPES = ["New Passport Application", "Passport Renewal", "National ID Renewal", "Emergency Travel Certificate"];
+
+export const ISSUED_LABEL = {
+  "Visa Application": "Visa approval letter",
+  "Police Clearance Certificate": "Police clearance certificate",
+  "Birth Certificate": "Birth certificate",
+  "Medical Report": "Medical report",
+  "Driving Licence": "Driving licence letter",
+};
+
+// Saves a finished document for a case: to private storage with the backend on,
+// otherwise kept with the case.
+export async function saveIssuedDocument(caseItem, prepared) {
+  const { makeId } = await import("./id");
+  const doc = { ...prepared, id: makeId("iss") };
+  const { backendEnabled } = await import("./supabase");
+  if (!backendEnabled) return doc;
+  const { uploadIssuedDocument } = await import("./remote");
+  return uploadIssuedDocument(caseItem, doc);
+}
+
+export async function deleteIssuedDocument(doc) {
+  const { backendEnabled } = await import("./supabase");
+  if (!backendEnabled || !doc?.storagePath) return;
+  const { removeIssuedDocument } = await import("./remote");
+  await removeIssuedDocument(doc.storagePath);
 }

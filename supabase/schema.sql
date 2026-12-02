@@ -218,10 +218,12 @@ begin
   if public.is_backend_session() or public.is_commission() then return new; end if;
   if tg_op = 'INSERT' then
     new.member_id := me;
-    new.data := new.data || jsonb_build_object('memberId', me, 'status', 'Submitted');
+    new.data := (new.data - 'issuedDocuments' - 'issued') || jsonb_build_object('memberId', me, 'status', 'Submitted');
     return new;
   end if;
   new.member_id := old.member_id;
+  -- Documents and details the Commission issues are the Commission's alone.
+  new.data := public.keep_keys(new.data, old.data, array['issuedDocuments', 'issued']);
   new.data := new.data || jsonb_build_object('memberId', old.data -> 'memberId', 'id', old.data -> 'id', 'caseRef', old.data -> 'caseRef', 'type', old.data -> 'type');
   -- Members can only withdraw; every other status change is the Commission's.
   if new.data ->> 'status' is distinct from old.data ->> 'status' and new.data ->> 'status' <> 'Withdrawn' then
@@ -660,8 +662,8 @@ create trigger on_auth_user_created after insert on auth.users
 -- Uploaded documents (passport scans, photos): a private storage bucket
 -- ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('documents', 'documents', false, 2097152, array['application/pdf', 'image/jpeg', 'image/png'])
-on conflict (id) do update set public = false, file_size_limit = 2097152,
+values ('documents', 'documents', false, 10485760, array['application/pdf', 'image/jpeg', 'image/png'])
+on conflict (id) do update set public = false, file_size_limit = 10485760,
   allowed_mime_types = array['application/pdf', 'image/jpeg', 'image/png'];
 
 drop policy if exists "members upload own documents" on storage.objects;
@@ -675,6 +677,14 @@ create policy "members replace own documents" on storage.objects for update to a
   using (bucket_id = 'documents' and (storage.foldername(name))[1] = public.current_member_id());
 create policy "own or commission read documents" on storage.objects for select to authenticated
   using (bucket_id = 'documents' and ((storage.foldername(name))[1] = public.current_member_id() or public.is_commission()));
+
+-- Finished documents (certificates, letters) the Commission issues go in an "issued" folder.
+drop policy if exists "commission upload issued documents" on storage.objects;
+drop policy if exists "commission remove issued documents" on storage.objects;
+create policy "commission upload issued documents" on storage.objects for insert to authenticated
+  with check (bucket_id = 'documents' and (storage.foldername(name))[3] = 'issued' and public.is_commission());
+create policy "commission remove issued documents" on storage.objects for delete to authenticated
+  using (bucket_id = 'documents' and (storage.foldername(name))[3] = 'issued' and public.is_commission());
 
 -- ---------------------------------------------------------------------------
 -- Referral marketplace
