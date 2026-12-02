@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import Icon from "../../components/Icon";
-import { WavingFlag } from "../../components/Flag";
 import { PHOTOS } from "../../data/photos";
 import { routeForQuery } from "../../lib/search";
 import { CASE_TYPES } from "../../data/formSchemas";
@@ -196,7 +195,6 @@ export default function Landing() {
 
         <div className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-20">
           <div className="mx-auto max-w-3xl text-center">
-            <WavingFlag className="rise mx-auto mb-6 w-24 sm:w-32" />
             <Link
               to="/consular"
               className="rise inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-1 pr-3 text-xs font-medium text-white/80 ring-1 ring-white/15 transition hover:bg-white/10"
