@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import Icon from "../../components/Icon";
+import { FlagBackdrop } from "../../components/Flag";
 import { PHOTOS } from "../../data/photos";
 import { routeForQuery } from "../../lib/search";
 import { CASE_TYPES } from "../../data/formSchemas";
@@ -26,12 +27,6 @@ const FACES = [
   { i: "MB", c: "#1eb53a" },
   { i: "FS", c: "#0f6aa6" },
   { i: "IT", c: "#f2f2f2" },
-];
-
-// Decorative grid squares in the hero, in 64px grid units from the centre.
-const TILES = [
-  { x: -7, y: 1 }, { x: -6, y: 4, b: true }, { x: -5, y: 6 }, { x: 5, y: 2, b: true },
-  { x: 6, y: 5 }, { x: 4, y: 7 }, { x: -3, y: 8 }, { x: 7, y: 0 },
 ];
 
 function Faces({ size = 32, ring = "ring-white" }) {
@@ -184,16 +179,11 @@ export default function Landing() {
     <div>
       {/* ---------- Hero ---------- */}
       <section className="night -mt-px text-white">
+        <FlagBackdrop className="-z-[2] h-[52rem] sm:h-[50rem]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 -z-[2] h-[52rem] bg-[radial-gradient(ellipse_60%_55%_at_50%_38%,rgba(4,30,20,.66),rgba(4,30,20,.42))] sm:h-[50rem]" aria-hidden="true" />
         <div className="absolute inset-x-0 bottom-0 h-28 bg-white sm:h-40" aria-hidden="true" />
-        {TILES.map((t, i) => (
-          <span
-            key={i}
-            className={`grid-tile hidden sm:block ${t.b ? "bright" : ""}`}
-            style={{ left: `calc(50% + ${t.x * 64}px)`, top: t.y * 64 }}
-          />
-        ))}
 
-        <div className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 sm:pt-20">
+        <div className="mx-auto max-w-6xl px-4 pt-14 [text-shadow:0_2px_20px_rgba(0,0,0,.45)] sm:px-6 sm:pt-20">
           <div className="mx-auto max-w-3xl text-center">
             <Link
               to="/consular"

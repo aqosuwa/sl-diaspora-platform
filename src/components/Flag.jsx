@@ -62,3 +62,38 @@ export function FlagRibbon({ className = "" }) {
     </div>
   );
 }
+
+// The flag filling a whole area, rippling like fabric, for the homepage header.
+// A dark layer on top keeps white text readable.
+export function FlagBackdrop({ className = "" }) {
+  // Each band edge follows the same gentle wave so the stripes ripple together.
+  const edge = (y) =>
+    `M0 ${y} C 160 ${y - 26}, 320 ${y + 26}, 480 ${y} S 800 ${y - 26}, 960 ${y} S 1280 ${y + 26}, 1440 ${y} S 1760 ${y - 26}, 1920 ${y}`;
+  return (
+    <div
+      className={`pointer-events-none absolute inset-x-0 top-0 overflow-hidden ${className}`}
+      style={{ maskImage: "linear-gradient(to bottom, #000 78%, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000 78%, transparent)" }}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 1920 1080" preserveAspectRatio="none" className="h-full w-full">
+        <defs>
+          <linearGradient id="flag-folds" x1="0" x2="1" y1="0" y2="0.15">
+            <stop offset="0" stopColor="#000" stopOpacity=".28" />
+            <stop offset=".12" stopColor="#fff" stopOpacity=".10" />
+            <stop offset=".25" stopColor="#000" stopOpacity=".26" />
+            <stop offset=".38" stopColor="#fff" stopOpacity=".12" />
+            <stop offset=".52" stopColor="#000" stopOpacity=".24" />
+            <stop offset=".66" stopColor="#fff" stopOpacity=".10" />
+            <stop offset=".8" stopColor="#000" stopOpacity=".26" />
+            <stop offset=".92" stopColor="#fff" stopOpacity=".08" />
+            <stop offset="1" stopColor="#000" stopOpacity=".3" />
+          </linearGradient>
+        </defs>
+        <rect width="1920" height="1080" fill={SL_GREEN} />
+        <path d={`${edge(360)} L1920 1080 L0 1080 Z`} fill="#fff" />
+        <path d={`${edge(720)} L1920 1080 L0 1080 Z`} fill={SL_BLUE} />
+        <rect width="1920" height="1080" fill="url(#flag-folds)" />
+      </svg>
+    </div>
+  );
+}
