@@ -40,6 +40,8 @@ import AdminConsular from "./pages/admin/AdminConsular";
 import AdminReferrals from "./pages/admin/AdminReferrals";
 import AdminListings from "./pages/admin/AdminListings";
 import AdminContent from "./pages/admin/AdminContent";
+import AdminAlerts from "./pages/admin/AdminAlerts";
+import AdminReminders from "./pages/admin/AdminReminders";
 
 function App() {
   return (
@@ -164,6 +166,9 @@ function App() {
             </AdminRoute>
           }
         />
+
+        <Route path="/admin/alerts" element={<AdminRoute><AdminAlerts /></AdminRoute>} />
+        <Route path="/admin/reminders" element={<AdminRoute><AdminReminders /></AdminRoute>} />
 
         <Route path="/community" element={<MemberRoute><Community /></MemberRoute>} />
 

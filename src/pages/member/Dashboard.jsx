@@ -5,6 +5,9 @@ import Icon from "../../components/Icon";
 import { audienceMatches } from "../../data/master";
 import { gbp } from "../../data/payments";
 import StatCard, { RouteArt, PassportArt, ShieldArt } from "../../components/StatCard";
+import { serviceIcon } from "../../data/formSchemas";
+import { memberExpiries, describeDays, renewPath } from "../../lib/expiry";
+import { ReportAlertButton } from "../../components/AlertTicker";
 
 const ACTIVE = ["Submitted", "Under Review", "Processing"];
 const card = "rounded-[1.4rem] bg-white p-5 shadow-[0_1px_2px_rgba(6,48,31,.04)] sm:p-6";
@@ -125,7 +128,10 @@ export default function Dashboard() {
             </Link>
           </p>
         </div>
-        <StatusPill status={currentMember.verificationStatus} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ReportAlertButton />
+          <StatusPill status={currentMember.verificationStatus} />
+        </div>
       </div>
 
       {currentMember.idDoc?.adminNote && currentMember.verificationStatus !== "verified" && (
@@ -138,6 +144,32 @@ export default function Dashboard() {
         <div className="mt-5 rounded-2xl border border-gold/40 bg-[#fbf3dc] px-4 py-3 text-sm text-charcoal">
           Your account is awaiting verification by Commission staff. You can keep using the platform while you wait.
         </div>
+      )}
+
+      {memberExpiries(currentMember).map((e) => (
+        <div
+          key={e.key}
+          className={`mt-5 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 ${e.state === "expired" ? "bg-red-50 ring-1 ring-red-200" : "bg-[#fbf3dc] ring-1 ring-gold/40"}`}
+        >
+          <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white ${e.state === "expired" ? "text-red-700" : "text-gold-dark"}`}>
+            <Icon name={e.key === "idExpiry" ? "idcard" : "passport"} size={16} />
+          </span>
+          <p className="min-w-0 flex-1 text-sm text-charcoal">
+            <strong>Your {e.noun} {describeDays(e.days)}</strong>{" "}
+            <span className="text-muted">({new Date(e.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })})</span>
+          </p>
+          <Link to={renewPath(e)} className="rounded-full bg-green-dark px-4 py-2 text-xs font-semibold text-white transition hover:bg-green">
+            Renew now
+          </Link>
+        </div>
+      ))}
+
+      {!currentMember.passportExpiry && !currentMember.idExpiry && (
+        <Link to="/profile" className="mt-5 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm text-charcoal ring-1 ring-green-dark/[0.06] transition hover:bg-green-50">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-green-50 text-green"><Icon name="bell" size={16} /></span>
+          <span className="flex-1">Add your passport and National ID expiry dates and we'll remind you before they run out.</span>
+          <Icon name="arrowRight" size={15} className="text-green" />
+        </Link>
       )}
 
       {notices.length > 0 && (
@@ -190,7 +222,7 @@ export default function Dashboard() {
                       <td className="py-3 pr-3">
                         <Link to="/consular" className="flex items-center gap-3">
                           <span className="hidden h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-green-50 text-green min-[400px]:flex">
-                            <Icon name={c.type.includes("ID") ? "idcard" : "passport"} size={16} />
+                            <Icon name={serviceIcon(c.type)} size={16} />
                           </span>
                           <span>
                             <span className="block font-medium text-charcoal">{c.type}</span>

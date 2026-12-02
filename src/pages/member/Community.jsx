@@ -5,6 +5,7 @@ import { CHAT_ROOMS, CHAT_CITIES, cityRoom, roomLabel } from "../../data/master"
 import ChatRoom from "../../components/ChatRoom";
 import Icon from "../../components/Icon";
 import { Avatar } from "../../components/ProfessionalCard";
+import { ReportAlertButton } from "../../components/AlertTicker";
 
 const TOPIC_ICON = { general: "chat", careers: "briefcase", newcomers: "home", home: "globe" };
 const TILE = ["bg-gold/20 text-gold-dark", "bg-green-50 text-green", "bg-blue/10 text-blue-dark", "bg-[#14a6a0]/10 text-[#0e7c77]"];
@@ -105,6 +106,8 @@ export default function Community() {
           <h1 className="mt-0.5 text-[1.6rem] leading-tight text-charcoal sm:text-[1.85rem]">Community</h1>
           <p className="mt-1 max-w-xl text-sm text-muted">Talk with members across the UK or in your own city. Be respectful: moderators remove messages that break the rules.</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <ReportAlertButton />
         <div className="flex items-center gap-2.5 rounded-full bg-white py-1.5 pl-1.5 pr-4 shadow-[0_1px_2px_rgba(6,48,31,.05)] ring-1 ring-green-dark/[0.06]">
           <span className="flex -space-x-2">
             {members.slice(0, 4).map((m, i) => (
@@ -116,6 +119,7 @@ export default function Community() {
           <span className="text-xs font-medium text-charcoal">
             <strong className="font-semibold">{members.length}</strong> members
           </span>
+        </div>
         </div>
       </div>
 

@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { audienceMatches, followedRooms, roomLabel } from "../data/master";
 import Icon from "./Icon";
+import { expiryNotifications } from "../lib/expiry";
+import { alertsFor, areaLabel } from "../lib/alerts";
 
 const MAX_AGE_DAYS = 30;
 const seenKey = (id) => `dc-seen:${id}`;
@@ -79,13 +81,22 @@ export function useNotifications() {
     (state.broadcasts || [])
       .filter((b) => audienceMatches(b, currentMember))
       .forEach((b) => items.push({ id: `bc:${b.id}`, kind: "broadcast", at: b.at, title: b.title, body: b.body, to: "/dashboard" }));
+    // Passport and ID expiry, and reminders sent by Commission staff.
+    items.push(...expiryNotifications(currentMember));
+    (currentMember.reminders || []).forEach((r) =>
+      items.push({ id: `rem:${r.id}`, kind: "reminder", at: r.at, title: r.title || "Reminder from the High Commission", body: r.body, to: r.to || "/consular" })
+    );
+    // Alerts confirmed by staff for the member's area.
+    alertsFor(currentMember, state.alerts).forEach((a) =>
+      items.push({ id: `alert:${a.id}`, kind: "alert", at: a.approvedAt || a.submittedAt, title: `Alert · ${areaLabel(a.area)}: ${a.title}`, body: a.body, to: `/dashboard?alert=${a.id}` })
+    );
     return items
       .filter((i) => new Date(i.at).getTime() >= cutoff)
       .sort((a, b) => new Date(b.at) - new Date(a.at));
-  }, [state.chatMessages, state.referrals, state.consularCases, state.broadcasts, state.members, currentMember]);
+  }, [state.chatMessages, state.referrals, state.consularCases, state.broadcasts, state.members, state.alerts, currentMember]);
 }
 
-const ICON = { mustsee: "star", referral: "shieldCheck", case: "passport", broadcast: "megaphone" };
+const ICON = { mustsee: "star", referral: "shieldCheck", case: "passport", broadcast: "megaphone", expiry: "idcard", reminder: "bell", alert: "alert" };
 
 export default function NotificationBell({ dark = false }) {
   const { currentMember } = useApp();
@@ -172,7 +183,7 @@ export default function NotificationBell({ dark = false }) {
                     }}
                     className={`flex w-full gap-3 px-4 py-3 text-left transition hover:bg-cream ${isNew ? "bg-gold/[0.07]" : ""}`}
                   >
-                    <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${i.kind === "mustsee" ? "bg-gold text-green-dark" : "bg-green-50 text-green"}`}>
+                    <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${i.kind === "alert" ? "bg-red-600 text-white" : i.kind === "mustsee" || i.kind === "expiry" ? "bg-gold text-green-dark" : "bg-green-50 text-green"}`}>
                       <Icon name={ICON[i.kind]} size={15} />
                     </span>
                     <span className="min-w-0 flex-1">

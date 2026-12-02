@@ -6,6 +6,10 @@ export const FEES = {
   "National ID Renewal": 45,
   "Visa Application": 60,
   "Emergency Travel Certificate": 50,
+  "Police Clearance Certificate": 40,
+  "Birth Certificate": 30,
+  "Medical Report": 45,
+  "Driving Licence": 55,
 };
 
 // Indicative rate used to show the Leone equivalent for mobile money payments.

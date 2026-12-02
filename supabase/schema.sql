@@ -16,7 +16,7 @@ begin
   foreach t in array array[
     'members', 'professionals', 'jobs', 'businesses', 'consular_cases', 'referrals',
     'events', 'news', 'youth_posts', 'staff', 'chat_messages', 'reports',
-    'audit_log', 'broadcasts', 'site_settings'
+    'audit_log', 'broadcasts', 'site_settings', 'alerts'
   ] loop
     execute format(
       'create table if not exists public.%I (
@@ -206,7 +206,7 @@ begin
   new.member_id := old.member_id;
   new.data := public.keep_keys(new.data, old.data, array[
     'id', 'email', 'idRef', 'idDoc', 'verificationStatus', 'status', 'statusNote',
-    'chatMuted', 'warnings', 'joinedAt', 'isProfessional', 'fullName'
+    'chatMuted', 'warnings', 'joinedAt', 'isProfessional', 'fullName', 'reminders'
   ]);
   return new;
 end $$;
@@ -395,11 +395,30 @@ begin
   foreach t in array array[
     'members', 'professionals', 'jobs', 'businesses', 'consular_cases', 'referrals',
     'events', 'news', 'youth_posts', 'staff', 'chat_messages', 'reports',
-    'audit_log', 'broadcasts', 'site_settings'
+    'audit_log', 'broadcasts', 'site_settings', 'alerts'
   ] loop
     execute format('drop trigger if exists touch_updated_at on public.%I', t);
     execute format('create trigger touch_updated_at before update on public.%I for each row execute function public.touch_updated_at()', t);
   end loop;
+end $$;
+
+-- Alerts: a member's report is always theirs and always starts hidden ("pending").
+create or replace function public.guard_alerts() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare me text := public.current_member_id();
+begin
+  if public.is_backend_session() or public.is_staff() then return new; end if;
+  if tg_op = 'INSERT' then
+    if me is null or not public.member_is_active() then
+      raise exception 'Only active members can report an alert';
+    end if;
+    new.member_id := me;
+    new.data := (new.data - 'approvedAt' - 'approvedBy' - 'reviewedAt' - 'reviewedBy' - 'rejectReason' - 'expiresAt' - 'endedAt')
+      || jsonb_build_object('id', new.id, 'memberId', me, 'status', 'pending', 'submittedAt', now());
+    return new;
+  end if;
+  -- Members can't edit an alert after sending it.
+  return old;
 end $$;
 
 drop trigger if exists guard on public.members;
@@ -420,6 +439,8 @@ drop trigger if exists guard on public.chat_messages;
 create trigger guard before insert or update on public.chat_messages for each row execute function public.guard_chat_messages();
 drop trigger if exists guard on public.staff;
 create trigger guard before insert or update on public.staff for each row execute function public.guard_staff();
+drop trigger if exists guard on public.alerts;
+create trigger guard before insert or update on public.alerts for each row execute function public.guard_alerts();
 drop trigger if exists guard on public.professionals;
 create trigger guard before update on public.professionals for each row execute function public.guard_professionals();
 
@@ -521,6 +542,15 @@ create policy "staff delete" on public.reports for delete to authenticated using
 -- Broadcasts: members read them; staff send them.
 create policy "signed in read" on public.broadcasts for select to authenticated using (true);
 create policy "staff write" on public.broadcasts for all to authenticated using (public.is_staff()) with check (public.is_staff());
+
+-- Alerts: members see confirmed alerts and their own reports; staff see and decide everything.
+create policy "confirmed, own or staff" on public.alerts for select to authenticated
+  using (public.is_staff() or member_id = public.current_member_id()
+         or (data ->> 'status' = 'approved' and public.current_member_id() is not null));
+create policy "members report" on public.alerts for insert to authenticated
+  with check (public.is_staff() or public.current_member_id() is not null);
+create policy "staff decide" on public.alerts for update to authenticated using (public.is_staff());
+create policy "staff delete" on public.alerts for delete to authenticated using (public.is_staff());
 
 -- Staff accounts: visible to staff; only master admins change them.
 create policy "staff read" on public.staff for select to authenticated using (public.is_staff());
@@ -972,7 +1002,7 @@ declare t text;
 begin
   foreach t in array array[
     'members', 'jobs', 'businesses', 'consular_cases', 'referrals', 'events', 'news',
-    'youth_posts', 'chat_messages', 'reports', 'broadcasts', 'site_settings', 'audit_log', 'staff', 'professionals'
+    'youth_posts', 'chat_messages', 'reports', 'broadcasts', 'site_settings', 'audit_log', 'staff', 'professionals', 'alerts'
   ] loop
     begin
       execute format('alter publication supabase_realtime add table public.%I', t);

@@ -194,3 +194,9 @@ p { max-width: 68ch; }
 }
 .cutout::before { top: -18px; background: radial-gradient(circle at 0 0, transparent 17.5px, #f7faf8 18px); }
 .cutout::after { bottom: -18px; background: radial-gradient(circle at 0 100%, transparent 17.5px, #f7faf8 18px); }
+
+/* Scrolling alert bar: the list is repeated once, so moving it half its width loops seamlessly. */
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker-track { animation: ticker linear infinite; }
+.ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }

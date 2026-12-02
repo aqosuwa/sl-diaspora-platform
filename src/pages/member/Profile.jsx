@@ -6,17 +6,20 @@ import StatusPill from "../../components/StatusPill";
 import PageHeader from "../../components/PageHeader";
 import { Field, Input, Select } from "../../components/FormField";
 import PhotoPicker from "../../components/PhotoPicker";
+import { expiryState, describeDays } from "../../lib/expiry";
 
 export default function Profile() {
   const { currentMember, actions } = useApp();
   const [phone, setPhone] = useState(currentMember.phone);
   const [city, setCity] = useState(currentMember.city);
   const [isYouth, setIsYouth] = useState(!!currentMember.isYouth);
+  const [passportExpiry, setPassportExpiry] = useState(currentMember.passportExpiry || "");
+  const [idExpiry, setIdExpiry] = useState(currentMember.idExpiry || "");
   const [saved, setSaved] = useState(false);
 
   function handleSave(e) {
     e.preventDefault();
-    actions.updateMemberProfile?.(currentMember.id, { phone, city, isYouth });
+    actions.updateMemberProfile?.(currentMember.id, { phone, city, isYouth, passportExpiry: passportExpiry || null, idExpiry: idExpiry || null });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -95,6 +98,27 @@ export default function Profile() {
                 </span>
               </span>
             </label>
+            <h2 className="mt-8 font-serif text-lg font-semibold text-charcoal">Document expiry dates</h2>
+            <p className="mt-0.5 text-sm text-muted">We'll remind you 6 months, 3 months and 1 month before your passport or National ID expires, and again if it has expired. Optional.</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {[
+                ["Passport expiry date", passportExpiry, setPassportExpiry],
+                ["National ID expiry date", idExpiry, setIdExpiry],
+              ].map(([label, value, set]) => {
+                const st = expiryState(value);
+                return (
+                  <Field key={label} label={label}>
+                    <Input type="date" value={value} onChange={(e) => set(e.target.value)} />
+                    {st && (
+                      <span className={`mt-1.5 block text-xs font-medium ${st.state === "expired" ? "text-red-700" : st.state === "soon" ? "text-gold-dark" : "text-green"}`}>
+                        {st.state === "ok" ? "Valid · " : ""}
+                        {describeDays(st.days)}
+                      </span>
+                    )}
+                  </Field>
+                );
+              })}
+            </div>
             <div className="mt-6 flex justify-end">
               <button type="submit" className="btn-primary">
                 {saved ? "Saved ✓" : "Save changes"}

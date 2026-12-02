@@ -34,6 +34,10 @@ const CASE_PREFIX = {
   "National ID Renewal": "NID",
   "Visa Application": "VSA",
   "Emergency Travel Certificate": "ETC",
+  "Police Clearance Certificate": "PCC",
+  "Birth Certificate": "BRC",
+  "Medical Report": "MED",
+  "Driving Licence": "DRV",
 };
 
 // Older saved states predate the master admin; fill in whatever is missing.
@@ -55,6 +59,7 @@ function withMasterDefaults(st) {
   if (!out.reports) out.reports = seedReports;
   if (!out.auditLog) out.auditLog = [];
   if (!out.broadcasts) out.broadcasts = [];
+  if (!out.alerts) out.alerts = [];
   if (!out.youthPosts) out.youthPosts = seedYouthPosts;
   // Bring saved professionals up to date with the fuller profiles (fees,
   // regulator, languages), keeping decisions already made about them.
@@ -1170,6 +1175,64 @@ export function AppProvider({ children }) {
         update("events", (list) => [evt, ...list]);
         return evt;
       },
+      // ---------- reminders (staff to a member) ----------
+      sendReminder(memberId, { title, body, to, doc }) {
+        const r = { id: makeId("rem"), title, body, to, doc, at: new Date().toISOString() };
+        mutate(
+          (p) => ({ ...p, members: p.members.map((m) => (m.id === memberId ? { ...m, reminders: [r, ...(m.reminders || [])].slice(0, 20) } : m)) }),
+          (p) => `Sent a ${doc ? doc.toLowerCase() + " " : ""}reminder to ${p.members.find((m) => m.id === memberId)?.fullName || "a member"}`
+        );
+        return r;
+      },
+
+      // ---------- alerts ----------
+      // Members report an alert; it stays hidden until staff confirm it.
+      reportAlert(memberId, { category, level, title, body, area }) {
+        const a = { id: makeId("alert"), memberId, category, level, title: title.trim(), body: body.trim(), area, status: "pending", submittedAt: new Date().toISOString() };
+        update("alerts", (list) => [a, ...(list || [])]);
+        return a;
+      },
+      // Staff post an alert directly, or confirm / turn down a reported one.
+      postAlert({ category, level, title, body, area, hours }) {
+        const now = new Date();
+        mutate(
+          (p) => {
+            const who = (p.staff || []).find((x) => x.id === (p.session.staffId || p.session.commissionId));
+            const a = {
+              id: makeId("alert"), memberId: null, category, level, title: title.trim(), body: body.trim(), area, status: "approved",
+              submittedAt: now.toISOString(), approvedAt: now.toISOString(), approvedBy: who?.name || "Commission staff",
+              expiresAt: new Date(now.getTime() + hours * 3600000).toISOString(),
+            };
+            return { ...p, alerts: [a, ...(p.alerts || [])] };
+          },
+          `Posted the alert "${title.trim()}"`
+        );
+      },
+      reviewAlert(id, decision, { hours = 48, reason = "", edits = {} } = {}) {
+        const now = new Date();
+        mutate(
+          (p) => {
+            const who = (p.staff || []).find((x) => x.id === (p.session.staffId || p.session.commissionId));
+            return {
+              ...p,
+              alerts: (p.alerts || []).map((a) => {
+                if (a.id !== id) return a;
+                if (decision === "approved")
+                  return { ...a, ...edits, status: "approved", approvedAt: now.toISOString(), approvedBy: who?.name || "Commission staff", expiresAt: new Date(now.getTime() + hours * 3600000).toISOString() };
+                return { ...a, status: "rejected", reviewedAt: now.toISOString(), reviewedBy: who?.name || "Commission staff", rejectReason: reason };
+              }),
+            };
+          },
+          (p) => `${decision === "approved" ? "Confirmed" : "Turned down"} the alert "${(p.alerts || []).find((a) => a.id === id)?.title || ""}"`
+        );
+      },
+      endAlert(id) {
+        mutate(
+          (p) => ({ ...p, alerts: (p.alerts || []).map((a) => (a.id === id ? { ...a, status: "ended", endedAt: new Date().toISOString() } : a)) }),
+          (p) => `Ended the alert "${(p.alerts || []).find((a) => a.id === id)?.title || ""}"`
+        );
+      },
+
       updateEvent(id, patch) {
         update("events", (list) => list.map((e) => (e.id === id ? { ...e, ...patch } : e)));
       },

@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
-import { CASE_TYPES, CONSULAR_FORM_SCHEMAS, REQUIRED_DOCUMENTS } from "../../data/formSchemas";
+import { CASE_TYPES, CONSULAR_FORM_SCHEMAS, REQUIRED_DOCUMENTS, serviceIcon } from "../../data/formSchemas";
 import DocumentUploader, { DocumentList } from "../../components/DocumentUploader";
 import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
@@ -164,6 +165,17 @@ export default function Consular() {
     setOpen(true);
   }
 
+  // Links like /consular?apply=Passport%20Renewal open that application straight away.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const t = params.get("apply");
+    if (t && CASE_TYPES.includes(t)) {
+      openNew(t);
+      setParams({}, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
+
   function closeModal() {
     setOpen(false);
     if (step === "done") {
@@ -179,7 +191,7 @@ export default function Consular() {
         icon="passport"
         eyebrow="Applications"
         title="Consular services"
-        sub="Apply for a new passport, renew a passport or National ID card, apply for a visa, or request an emergency travel certificate. Pay online and track every step."
+        sub="Passports, National ID cards, visas and emergency travel, plus police clearance, birth certificates, medical reports and driving licences. Pay online and track every step."
         action={{ label: "New application", onClick: () => openNew() }}
       />
 
@@ -191,7 +203,7 @@ export default function Consular() {
             className="group flex items-center gap-3 rounded-[1.2rem] bg-white px-4 py-3.5 text-left ring-1 ring-green-dark/[0.04] transition hover:-translate-y-0.5 hover:shadow-lift"
           >
             <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-green-50 text-green">
-              <Icon name={t.includes("ID") ? "idcard" : "passport"} size={18} />
+              <Icon name={serviceIcon(t)} size={18} />
             </span>
             <span className="flex-1 text-sm font-medium text-ink">{t}</span>
             <span className="rounded-full bg-gold/90 px-2.5 py-1 text-xs font-semibold text-green-dark">{gbp(FEES[t])}</span>

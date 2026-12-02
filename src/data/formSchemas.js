@@ -9,7 +9,21 @@ export const CASE_TYPES = [
   "National ID Renewal",
   "Visa Application",
   "Emergency Travel Certificate",
+  "Police Clearance Certificate",
+  "Birth Certificate",
+  "Medical Report",
+  "Driving Licence",
 ];
+
+// Icon shown next to each service.
+export function serviceIcon(type) {
+  if (type.includes("ID")) return "idcard";
+  if (type.startsWith("Police")) return "shield";
+  if (type.startsWith("Birth")) return "file";
+  if (type.startsWith("Medical")) return "medical";
+  if (type.startsWith("Driving")) return "car";
+  return "passport";
+}
 
 export const VISA_TYPES = ["Tourist", "Business", "Work", "Student", "Diplomatic"];
 export const GENDERS = ["Female", "Male"];
@@ -88,6 +102,84 @@ export const CONSULAR_FORM_SCHEMAS = {
       hint: "e.g. bereavement, urgent family matter, lost/stolen passport abroad",
     },
   ],
+  "Police Clearance Certificate": [
+    { key: "fullName", label: "Full legal name", type: "text", required: true },
+    { key: "previousNames", label: "Any other names used", type: "text", hint: "Maiden name, aliases or earlier spellings." },
+    { key: "dob", label: "Date of birth", type: "date", required: true },
+    { key: "placeOfBirth", label: "Place of birth", type: "text", required: true },
+    { key: "documentNumber", label: "Passport or National ID number", type: "text", required: true },
+    { key: "lastAddressInSL", label: "Last address in Sierra Leone", type: "textarea", required: true },
+    { key: "periodInSL", label: "When you lived there", type: "text", required: true, hint: "e.g. 2008 to 2016" },
+    {
+      key: "purpose",
+      label: "What the certificate is for",
+      type: "select",
+      options: ["Employment", "Immigration or visa", "Study", "Volunteering", "Adoption or fostering", "Other"],
+      required: true,
+    },
+    { key: "contactPhone", label: "Contact phone number", type: "text", required: true },
+  ],
+  "Birth Certificate": [
+    {
+      key: "requestType",
+      label: "What you need",
+      type: "select",
+      options: ["Certified copy of an existing certificate", "First certificate (birth registered but no certificate)", "Late registration of a birth", "Correction of details"],
+      required: true,
+    },
+    { key: "fullName", label: "Full name on the birth record", type: "text", required: true },
+    { key: "dob", label: "Date of birth", type: "date", required: true },
+    { key: "placeOfBirth", label: "Town and district of birth", type: "text", required: true },
+    { key: "fatherName", label: "Father's full name", type: "text", required: true },
+    { key: "motherName", label: "Mother's full name (including maiden name)", type: "text", required: true },
+    {
+      key: "applicantRelationship",
+      label: "Who is applying",
+      type: "select",
+      options: ["The person named on the certificate", "Parent", "Child or next of kin", "Legal representative"],
+      required: true,
+    },
+    { key: "copies", label: "Number of copies", type: "select", options: ["1", "2", "3"], required: true },
+  ],
+  "Medical Report": [
+    { key: "patientName", label: "Patient's full name", type: "text", required: true },
+    { key: "dob", label: "Patient's date of birth", type: "date", required: true },
+    { key: "hospitalName", label: "Hospital or clinic", type: "text", required: true },
+    { key: "hospitalTown", label: "Town or city of the hospital", type: "text", required: true },
+    { key: "hospitalNumber", label: "Hospital or patient number (if known)", type: "text" },
+    { key: "treatmentPeriod", label: "When you were treated", type: "text", required: true, hint: "e.g. March 2019, or 2015 to 2017" },
+    {
+      key: "purpose",
+      label: "What the report is for",
+      type: "select",
+      options: ["Employment", "Immigration or visa", "Insurance", "Continuing care with a UK doctor", "Legal matter", "Other"],
+      required: true,
+    },
+    {
+      key: "applicantRelationship",
+      label: "Who is applying",
+      type: "select",
+      options: ["The patient", "Parent or guardian", "Next of kin", "Legal representative"],
+      required: true,
+    },
+    { key: "consent", label: "I consent to the hospital releasing these medical records to the High Commission for this request.", type: "checkbox", required: true },
+  ],
+  "Driving Licence": [
+    {
+      key: "service",
+      label: "What you need",
+      type: "select",
+      options: ["Renew my Sierra Leone licence", "Replace a lost or damaged licence", "Confirmation letter (e.g. for a UK licence exchange)"],
+      required: true,
+    },
+    { key: "fullName", label: "Full name (as on the licence)", type: "text", required: true },
+    { key: "dob", label: "Date of birth", type: "date", required: true },
+    { key: "licenceNumber", label: "Licence number", type: "text", required: true },
+    { key: "licenceExpiry", label: "Licence expiry date", type: "date" },
+    { key: "licenceClass", label: "Licence class or category", type: "text", hint: "e.g. B (cars)" },
+    { key: "currentAddress", label: "Current UK address", type: "textarea", required: true },
+    { key: "contactPhone", label: "Contact phone number", type: "text", required: true },
+  ],
 };
 
 // Documents applicants are asked to upload with each application type.
@@ -124,5 +216,28 @@ export const REQUIRED_DOCUMENTS = {
     { key: "emergencyProof", label: "Proof of the emergency", hint: "Death certificate, medical letter, ticket or similar.", required: true },
     PHOTO,
     { key: "policeReport", label: "Police report", hint: "If the passport was lost or stolen." },
+  ],
+  "Police Clearance Certificate": [
+    { key: "idPage", label: "Passport or National ID", hint: "Photo page of your passport, or both sides of your ID card.", required: true },
+    PHOTO,
+    { key: "fingerprints", label: "Fingerprint form", hint: "Only if you've been asked for one. Any UK police station or approved provider can take your prints." },
+    { key: "purposeLetter", label: "Letter showing the purpose", hint: "e.g. a job offer or visa request letter, if you have one." },
+  ],
+  "Birth Certificate": [
+    { key: "applicantId", label: "Your passport or National ID", hint: "ID of the person making the request.", required: true },
+    { key: "birthRecord", label: "Any existing birth record", hint: "Old certificate, hospital card, baptism record or similar, if you have one." },
+    { key: "parentId", label: "Parent's ID", hint: "Needed for late registration or for a child's certificate." },
+    { key: "authority", label: "Letter of authority", hint: "If you're applying for someone else." },
+  ],
+  "Medical Report": [
+    { key: "patientId", label: "Patient's passport or National ID", hint: "Photo page or both sides of the card.", required: true },
+    { key: "hospitalCard", label: "Hospital card or earlier records", hint: "Anything showing the hospital number or treatment, if you have it." },
+    { key: "authority", label: "Signed authority from the patient", hint: "If you're applying for someone else." },
+  ],
+  "Driving Licence": [
+    { key: "licence", label: "Current licence, front and back", hint: "Skip this if the licence was lost." },
+    PHOTO,
+    { ...ADDRESS, required: true },
+    { key: "policeReport", label: "Police report", hint: "If the licence was lost or stolen." },
   ],
 };

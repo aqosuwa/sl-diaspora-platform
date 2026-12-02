@@ -5,7 +5,7 @@ import Icon from "../../components/Icon";
 import { FlagBackdrop } from "../../components/Flag";
 import { PHOTOS } from "../../data/photos";
 import { routeForQuery } from "../../lib/search";
-import { CASE_TYPES } from "../../data/formSchemas";
+import { CASE_TYPES , serviceIcon } from "../../data/formSchemas";
 import { FEES, PAYMENT_METHODS, SLE_PER_GBP, sle } from "../../data/payments";
 
 const STEPS = [
@@ -301,34 +301,34 @@ export default function Landing() {
             title="Clear fees, paid online"
             body="What each consular service costs. Pay in pounds by card or bank transfer, or in Leones with Orange Money or Afrimoney."
           />
-          <div className="mt-10 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-5 sm:[&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
+          <div className="mt-10 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {CASE_TYPES.map((t) => {
               const featured = t === "Passport Renewal";
               return (
                 <Link
                   key={t}
                   to="/consular"
-                  className={`group relative flex items-center gap-4 overflow-hidden rounded-3xl p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-lift sm:p-5 lg:flex-col lg:items-start lg:gap-0 ${
+                  className={`group relative flex items-center gap-4 overflow-hidden rounded-3xl p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-lift sm:p-5 ${
                     featured ? "night text-white" : "bg-cream text-ink ring-1 ring-green-dark/[0.06]"
                   }`}
                 >
                   {featured && (
-                    <span className="absolute right-3 top-3 rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-green-dark lg:static lg:order-first lg:mb-3">
+                    <span className="absolute right-3 top-3 rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-green-dark">
                       Most requested
                     </span>
                   )}
                   <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl ${featured ? "bg-white/10 text-gold ring-1 ring-white/15" : "bg-white text-green ring-1 ring-green-dark/[0.06]"}`}>
-                    <Icon name={t.includes("ID") ? "idcard" : "passport"} size={20} />
+                    <Icon name={serviceIcon(t)} size={20} />
                   </span>
-                  <span className={`min-w-0 flex-1 lg:mt-5 lg:flex-none ${featured ? "pt-5 lg:pt-0" : ""}`}>
+                  <span className={`min-w-0 flex-1 ${featured ? "pt-5" : ""}`}>
                     <span className={`block text-[14px] font-medium leading-snug ${featured ? "text-white/85" : "text-charcoal"}`}>{t}</span>
                     <span className={`mt-0.5 block text-xs ${featured ? "text-white/55" : "text-muted"}`}>≈ {sle(FEES[t])} by mobile money</span>
                   </span>
-                  <span className={`flex-shrink-0 text-right lg:mt-auto lg:pt-5 lg:text-left ${featured ? "pt-5" : ""}`}>
-                    <span className={`block font-display text-[1.9rem] font-semibold leading-none tracking-tight lg:text-[2.4rem] ${featured ? "text-white" : "text-green-dark"}`}>
+                  <span className={`flex-shrink-0 text-right ${featured ? "pt-5" : ""}`}>
+                    <span className={`block font-display text-[1.7rem] font-semibold leading-none tracking-tight ${featured ? "text-white" : "text-green-dark"}`}>
                       £{FEES[t]}
                     </span>
-                    <span className={`mt-1.5 hidden items-center gap-1 text-sm font-semibold lg:flex ${featured ? "text-gold" : "text-green"}`}>
+                    <span className={`mt-1.5 hidden items-center gap-1 text-sm font-semibold ${featured ? "text-gold" : "text-green"}`}>
                       Apply <Icon name="arrowRight" size={14} className="transition group-hover:translate-x-1" />
                     </span>
                   </span>

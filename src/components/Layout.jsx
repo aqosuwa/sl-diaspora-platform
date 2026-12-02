@@ -4,6 +4,8 @@ import Navbar from "./Navbar";
 import Footer from "./Footer";
 import AppShell from "./AppShell";
 import NotificationBell from "./NotificationBell";
+import AlertTicker from "./AlertTicker";
+import { memberExpiries } from "../lib/expiry";
 import Icon from "./Icon";
 import { Avatar } from "./ProfessionalCard";
 import { useApp } from "../context/AppContext";
@@ -99,7 +101,7 @@ export default function Layout() {
         bell={(dark) => <NotificationBell dark={dark} />}
         profile={{ initial: initialOf(currentMember.fullName), photo: currentMember.photo, name: currentMember.fullName, sub: currentMember.email, to: "/profile" }}
         search
-        banner={bannerEl}
+        banner={<>{bannerEl}<AlertTicker /></>}
         onLogout={() => signOut(actions.logout)}
         actions={
           <>
@@ -164,6 +166,8 @@ export default function Layout() {
       state.professionals.filter((p) => p.verificationStatus === "pending").length;
     const newCases = state.consularCases.filter((c) => c.status === "Submitted").length;
     const newReferrals = state.referrals.filter((r) => r.status === "Submitted").length;
+    const pendingAlerts = (state.alerts || []).filter((a) => a.status === "pending").length;
+    const expiredDocs = state.members.filter((m) => m.status !== "removed" && memberExpiries(m).some((e) => e.state === "expired")).length;
     const pendingListings =
       state.jobs.filter((j) => j.status === "pending").length + state.businesses.filter((b) => b.status === "pending").length;
 
@@ -173,6 +177,8 @@ export default function Layout() {
       { to: "/admin/consular", label: "Consular cases", icon: "passport", badge: newCases },
       { to: "/admin/referrals", label: "Referrals", icon: "shieldCheck", badge: newReferrals },
       { to: "/admin/listings", label: "Listings", icon: "briefcase", badge: pendingListings },
+      { to: "/admin/alerts", label: "Alerts", icon: "alert", badge: pendingAlerts },
+      { to: "/admin/reminders", label: "Expiring IDs", icon: "bell", badge: expiredDocs },
       { to: "/admin/content", label: "Events & news", icon: "calendar" },
       ...(currentStaff ? [{ to: "/master", label: "Master admin", icon: "key", end: true }] : []),
     ];

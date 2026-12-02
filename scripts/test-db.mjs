@@ -297,6 +297,45 @@ await as(hawa, async () => {
   ok((await q("select data->>'pinned' p from chat_messages where id='cm_pin'"))[0].p === "true", "staff approve a must-see");
 });
 
+// ---------------- Alerts ----------------
+await as(newbie, async () => {
+  await q(`insert into alerts (id, data) values ('al_1', '{"id":"al_1","title":"Storm in Leeds","body":"Met Office amber warning","status":"approved","approvedBy":"me","area":{"type":"city","city":"Leeds"}}')`);
+  const a = (await q("select data, member_id from alerts where id='al_1'"))[0];
+  ok(a.data.status === "pending" && !a.data.approvedBy && a.member_id === nm.id, "a member's alert always starts hidden, as their own");
+  await q(`update alerts set data = data || '{"status":"approved"}' where id='al_1'`);
+  ok((await q("select data->>'status' s from alerts where id='al_1'"))[0].s === "pending", "members can't approve their own alert");
+  ok((await q("select id from alerts where id='al_1'")).length === 1, "members see their own pending alert");
+});
+await as(aminata, async () => {
+  ok((await q("select id from alerts where id='al_1'")).length === 0, "other members can't see an unconfirmed alert");
+});
+await as(hawa, async () => {
+  ok((await q("select id from alerts where id='al_1'")).length === 1, "staff see alerts waiting for checking");
+  await q(`update alerts set data = data || '{"status":"approved","approvedBy":"Hawa Sesay"}' where id='al_1'`);
+});
+await as(aminata, async () => {
+  ok((await q("select id from alerts where id='al_1'")).length === 1, "everyone signed in sees a confirmed alert");
+});
+await as(null, async () => {
+  ok((await q("select id from alerts")).length === 0, "alerts are hidden from people who aren't signed in");
+}, "anon");
+
+// ---------------- Reminders and expiry dates ----------------
+await as(newbie, async () => {
+  await q(`update members set data = data || '{"passportExpiry":"2027-01-31","reminders":[{"id":"fake","title":"Fake"}]}' where id='${nm.id}'`);
+  const d = (await q(`select data from members where id='${nm.id}'`))[0].data;
+  ok(d.passportExpiry === "2027-01-31", "members can record their passport expiry date");
+  ok(!(d.reminders || []).some((r) => r.id === "fake"), "members can't forge reminders from the Commission");
+});
+await as(aminata, async () => {
+  const d = (await q(`select data from member_directory() where id='${nm.id}'`))[0].data;
+  ok(!("passportExpiry" in d), "expiry dates stay private from other members");
+});
+await as(hawa, async () => {
+  await q(`update members set data = data || '{"reminders":[{"id":"rem_1","title":"Renew your passport"}]}' where id='${nm.id}'`);
+  ok((await q(`select data->'reminders'->0->>'id' r from members where id='${nm.id}'`))[0].r === "rem_1", "staff can send a member a reminder");
+});
+
 // ---------------- Event flyers ----------------
 await as(hawa, async () => {
   ok(!(await fails(`insert into storage.objects (bucket_id, name) values ('event-flyers', 'evt_1/flyer.jpg')`)), "staff can upload an event flyer");
