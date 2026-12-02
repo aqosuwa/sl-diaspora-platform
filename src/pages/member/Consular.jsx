@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import { CASE_TYPES, CONSULAR_FORM_SCHEMAS, REQUIRED_DOCUMENTS, serviceIcon } from "../../data/formSchemas";
 import DocumentUploader, { DocumentList } from "../../components/DocumentUploader";
-import { MemberIssued } from "../../components/IssuedDocuments";
+import { MemberIssued, SoftCopyConsent } from "../../components/IssuedDocuments";
+import { PHYSICAL_TYPES, SOFT_COPY_CONSENT } from "../../lib/files";
 import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
 import EmptyState from "../../components/EmptyState";
@@ -99,6 +100,7 @@ export default function Consular() {
   const { state, actions, currentMember } = useApp();
   const [open, setOpen] = useState(false);
   const [type, setType] = useState(CASE_TYPES[0]);
+  const [softCopy, setSoftCopy] = useState(false);
   const [details, setDetails] = useState(emptyDetailsFor(CASE_TYPES[0]));
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
@@ -153,13 +155,15 @@ export default function Consular() {
       ...reqDocs.filter((d) => docs[d.key]).map((d) => ({ ...docs[d.key], label: d.label })),
       ...extras.map(({ id, ...d }) => ({ ...d, label: "Additional document" })),
     ];
-    const created = actions.submitConsularCase(currentMember.id, { type, notes, details, payment, documents });
+    const softCopyConsent = PHYSICAL_TYPES.includes(type) && softCopy ? { at: new Date().toISOString(), text: SOFT_COPY_CONSENT } : null;
+    const created = actions.submitConsularCase(currentMember.id, { type, notes, details, payment, documents, softCopyConsent });
     setDoneCase(created);
     setStep("done");
   }
 
   function openNew(t) {
     changeType(t || CASE_TYPES[0]);
+    setSoftCopy(false);
     setNotes("");
     setStep("details");
     setDoneCase(null);
@@ -243,6 +247,7 @@ export default function Consular() {
               </div>
 
               <MemberIssued kase={c} />
+              <SoftCopyConsent kase={c} />
 
               {c.details && Object.keys(c.details).length > 0 && (
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-sand/60 p-3 text-xs sm:grid-cols-3">
@@ -342,6 +347,16 @@ export default function Consular() {
             <Field label="Anything else caseworkers should know? (optional)">
               <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </Field>
+
+            {PHYSICAL_TYPES.includes(type) && (
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-[#f5f8f6] px-3.5 py-3 text-sm text-charcoal ring-1 ring-green-dark/[0.05]">
+                <input type="checkbox" checked={softCopy} onChange={(e) => setSoftCopy(e.target.checked)} className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#0a4d36]" />
+                <span>
+                  <span className="font-medium">Also send me a soft copy when it's ready (optional)</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-muted">{SOFT_COPY_CONSENT}</span>
+                </span>
+              </label>
+            )}
 
             {error && <p className="text-sm text-red-600">{error}</p>}
 

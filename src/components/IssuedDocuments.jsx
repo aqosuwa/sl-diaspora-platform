@@ -8,6 +8,7 @@ import {
   MAX_ISSUED_BYTES,
   PHYSICAL_TYPES,
   ISSUED_LABEL,
+  SOFT_COPY_CONSENT,
   formatSize,
   prepareFile,
   saveIssuedDocument,
@@ -78,12 +79,78 @@ export function MemberIssued({ kase }) {
   );
 }
 
+// On a passport / ID / travel certificate application: ask for a soft copy, or withdraw that.
+export function SoftCopyConsent({ kase }) {
+  const { actions } = useApp();
+  const [open, setOpen] = useState(false);
+  const [agree, setAgree] = useState(false);
+  if (!PHYSICAL_TYPES.includes(kase.type) || kase.status === "Withdrawn") return null;
+  const given = !!kase.softCopyConsent;
+  return (
+    <>
+      <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+        <Icon name="file" size={13} className="text-green" />
+        {given ? (
+          <>
+            You asked for a soft copy on {fmt(kase.softCopyConsent.at)}.
+            <button type="button" onClick={() => setOpen(true)} className="font-semibold text-green hover:underline">
+              Change
+            </button>
+          </>
+        ) : (
+          <>
+            Need a soft copy too, for example while travelling?
+            <button type="button" onClick={() => setOpen(true)} className="font-semibold text-green hover:underline">
+              Ask for one
+            </button>
+          </>
+        )}
+      </p>
+      <Modal open={open} onClose={() => setOpen(false)} title={given ? "Your soft copy" : "Ask for a soft copy"}>
+        {given ? (
+          <div className="space-y-4">
+            <p className="text-sm text-charcoal">
+              You gave consent on {fmt(kase.softCopyConsent.at)} for the High Commission to upload a digital copy of this document to your account.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                actions.setSoftCopyConsent(kase.id, null);
+                setOpen(false);
+              }}
+              className="w-full rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50"
+            >
+              Withdraw consent and remove the copy
+            </button>
+          </div>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!agree) return;
+              actions.setSoftCopyConsent(kase.id, { at: new Date().toISOString(), text: SOFT_COPY_CONSENT });
+              setOpen(false);
+            }}
+            className="space-y-4"
+          >
+            <label className="flex items-start gap-3 text-sm text-charcoal">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#0a4d36]" />
+              <span className="leading-relaxed">{SOFT_COPY_CONSENT}</span>
+            </label>
+            <button type="submit" disabled={!agree} className="btn-primary w-full disabled:opacity-50">I consent</button>
+          </form>
+        )}
+      </Modal>
+    </>
+  );
+}
+
 // Staff tools on a case: upload a finished certificate or letter, or record a passport / ID as issued.
 export function StaffIssued({ kase }) {
   const { actions } = useApp();
   const physical = PHYSICAL_TYPES.includes(kase.type);
   const input = useRef(null);
-  const [label, setLabel] = useState(ISSUED_LABEL[kase.type] || "Document");
+  const [label, setLabel] = useState(ISSUED_LABEL[kase.type] || `${kase.type.includes("ID") ? "National ID card" : kase.type.includes("Passport") ? "Passport" : "Emergency travel certificate"} (soft copy)`);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [recording, setRecording] = useState(false);
@@ -121,6 +188,28 @@ export function StaffIssued({ kase }) {
     setRecording(false);
   }
 
+  // Passports, IDs and travel certificates: a soft copy only with the member's consent.
+  const canUpload = !physical || !!kase.softCopyConsent;
+  const uploader = (
+    <span className="flex flex-wrap items-center gap-2">
+      <input
+        value={label}
+        onChange={(e) => setLabel(e.target.value)}
+        aria-label="Document name"
+        className="w-44 rounded-full bg-white px-3 py-1 text-xs outline-none ring-1 ring-green-dark/10 focus:ring-green/40"
+      />
+      <input ref={input} type="file" accept={ACCEPT} className="hidden" onChange={upload} />
+      <button
+        type="button"
+        disabled={uploading}
+        onClick={() => input.current?.click()}
+        className="inline-flex items-center gap-1 rounded-full bg-green-dark px-3 py-1 font-semibold text-white hover:bg-green disabled:opacity-60"
+      >
+        <Icon name="paperclip" size={12} /> {uploading ? "Uploading…" : physical ? "Upload soft copy" : "Upload for member"}
+      </button>
+    </span>
+  );
+
   return (
     <div className="mt-3 rounded-xl bg-[#f3f7f5] p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -130,34 +219,34 @@ export function StaffIssued({ kase }) {
             {kase.issued ? "Update details" : "+ Record as issued"}
           </button>
         ) : (
-          <span className="flex flex-wrap items-center gap-2">
-            <input
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              aria-label="Document name"
-              className="w-44 rounded-full bg-white px-3 py-1 text-xs outline-none ring-1 ring-green-dark/10 focus:ring-green/40"
-            />
-            <input ref={input} type="file" accept={ACCEPT} className="hidden" onChange={upload} />
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => input.current?.click()}
-              className="inline-flex items-center gap-1 rounded-full bg-green-dark px-3 py-1 font-semibold text-white hover:bg-green disabled:opacity-60"
-            >
-              <Icon name="paperclip" size={12} /> {uploading ? "Uploading…" : "Upload for member"}
-            </button>
-          </span>
+          uploader
         )}
       </div>
       {physical ? (
-        kase.issued ? (
-          <p className="mt-1.5 text-charcoal">
-            {kase.issued.collection === "post" ? `Posted${kase.issued.tracking ? ` · ${kase.issued.tracking}` : ""}` : "Ready to collect"}
-            {kase.issued.expiry && ` · valid until ${fmt(kase.issued.expiry)}`} · recorded {fmt(kase.issued.at)}
-          </p>
-        ) : (
-          <p className="mt-1 text-muted">No scan is stored. Record the new expiry date and how the member gets it.</p>
-        )
+        <>
+          {kase.issued ? (
+            <p className="mt-1.5 text-charcoal">
+              {kase.issued.collection === "post" ? `Posted${kase.issued.tracking ? ` · ${kase.issued.tracking}` : ""}` : "Ready to collect"}
+              {kase.issued.expiry && ` · valid until ${fmt(kase.issued.expiry)}`} · recorded {fmt(kase.issued.at)}
+            </p>
+          ) : (
+            <p className="mt-1 text-muted">Record the new expiry date and how the member gets it.</p>
+          )}
+          <div className="mt-3 border-t border-green-dark/10 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-charcoal">Soft copy</span>
+              {canUpload && uploader}
+            </div>
+            {kase.softCopyConsent ? (
+              <p className="mt-1 text-green">Member consented on {fmt(kase.softCopyConsent.at)}. Upload a scan of the issued document for them to download.</p>
+            ) : kase.softCopyWithdrawnAt && docs.length ? (
+              <p className="mt-1 font-semibold text-red-700">The member withdrew consent on {fmt(kase.softCopyWithdrawnAt)}. Please remove the soft copy below.</p>
+            ) : (
+              <p className="mt-1 text-muted">Not requested. The member can ask for a soft copy on their application; no scan is stored without their consent.</p>
+            )}
+            {docs.length > 0 && <IssuedList docs={docs} onRemove={remove} />}
+          </div>
+        </>
       ) : docs.length ? (
         <IssuedList docs={docs} onRemove={remove} />
       ) : (

@@ -505,7 +505,7 @@ export function AppProvider({ children }) {
       },
 
       // ---------- consular ----------
-      submitConsularCase(memberId, { type, notes, details, payment, documents }) {
+      submitConsularCase(memberId, { type, notes, details, payment, documents, softCopyConsent }) {
         const prefix = CASE_PREFIX[type] || "CASE";
         const newCase = {
           id: makeId("case"),
@@ -518,6 +518,7 @@ export function AppProvider({ children }) {
           details: details || {},
           payment: payment || null,
           documents: (documents || []).map((d, i) => ({ ...d, id: makeId("doc") })),
+          ...(softCopyConsent ? { softCopyConsent } : {}),
           timeline: [
             {
               status: "Submitted",
@@ -873,6 +874,19 @@ export function AppProvider({ children }) {
         );
       },
 
+      // The member asks for (or stops wanting) a soft copy of a passport, ID or travel certificate.
+      setSoftCopyConsent(caseId, consent) {
+        const at = new Date().toISOString();
+        update("consularCases", (list) =>
+          list.map((c) =>
+            c.id === caseId
+              ? consent
+                ? { ...c, softCopyConsent: consent, softCopyWithdrawnAt: null }
+                : { ...c, softCopyConsent: null, softCopyWithdrawnAt: at }
+              : c
+          )
+        );
+      },
       // A finished certificate or letter, ready for the member to download.
       addIssuedDocument(caseId, doc) {
         const at = new Date().toISOString();
