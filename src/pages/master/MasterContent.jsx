@@ -162,6 +162,7 @@ function SiteSettings() {
   const [saved, setSaved] = useState("");
   const [faq, setFaq] = useState(null);
   const [word, setWord] = useState("");
+  const [fees, setFees] = useState({ serviceFeePercent: s.serviceFeePercent ?? 20, proBonoPerYear: s.proBonoPerYear ?? 5 });
 
   const flash = (m) => { setSaved(m); setTimeout(() => setSaved(""), 2500); };
 
@@ -233,6 +234,22 @@ function SiteSettings() {
         }}>
           <Input value={word} onChange={(e) => setWord(e.target.value)} placeholder="Add a word or phrase" aria-label="New banned word" />
           <button type="submit" className="btn-primary !w-auto flex-shrink-0">Add</button>
+        </form>
+      </Card>
+
+      <Card>
+        <h2 className="text-lg">Professional referrals</h2>
+        <p className="text-sm text-muted">The service fee kept from each paid referral, and the pro bono cases each professional gives a year.</p>
+        <form className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(e) => {
+          e.preventDefault();
+          const fee = Math.min(50, Math.max(0, Number(fees.serviceFeePercent) || 0));
+          const pb = Math.min(52, Math.max(0, Math.round(Number(fees.proBonoPerYear) || 0)));
+          actions.saveSiteSettings({ serviceFeePercent: fee, proBonoPerYear: pb }, `Set referral service fee to ${fee}% and pro bono to ${pb} a year`);
+          flash("Referral settings saved.");
+        }}>
+          <Field label="Service fee (%)"><Input type="number" min="0" max="50" value={fees.serviceFeePercent} onChange={(e) => setFees((f) => ({ ...f, serviceFeePercent: e.target.value }))} /></Field>
+          <Field label="Pro bono cases per professional, per year"><Input type="number" min="0" max="52" value={fees.proBonoPerYear} onChange={(e) => setFees((f) => ({ ...f, proBonoPerYear: e.target.value }))} /></Field>
+          <button type="submit" className="btn-primary !w-auto">Save</button>
         </form>
       </Card>
 

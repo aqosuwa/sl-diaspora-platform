@@ -1,6 +1,11 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
-import { MemberRoute, AdminRoute } from "./components/ProtectedRoute";
+import { MemberRoute, AdminRoute, ProfessionalRoute } from "./components/ProtectedRoute";
+import ProLogin from "./pages/pro/ProLogin";
+import ProRegister from "./pages/pro/ProRegister";
+import ProRequests from "./pages/pro/ProRequests";
+import ProClients from "./pages/pro/ProClients";
+import ProProfile from "./pages/pro/ProProfile";
 import AdminLogin from "./pages/public/AdminLogin";
 import MasterLayout from "./pages/master/MasterLayout";
 import MasterLogin from "./pages/master/MasterLogin";
@@ -161,6 +166,12 @@ function App() {
         />
 
         <Route path="/community" element={<MemberRoute><Community /></MemberRoute>} />
+
+        <Route path="/pro/login" element={<ProLogin />} />
+        <Route path="/pro/register" element={<ProRegister />} />
+        <Route path="/pro" element={<ProfessionalRoute><ProRequests /></ProfessionalRoute>} />
+        <Route path="/pro/clients" element={<ProfessionalRoute><ProClients /></ProfessionalRoute>} />
+        <Route path="/pro/profile" element={<ProfessionalRoute><ProProfile /></ProfessionalRoute>} />
 
         <Route path="/master/login" element={<MasterLogin />} />
         <Route path="/master" element={<MasterLayout />}>

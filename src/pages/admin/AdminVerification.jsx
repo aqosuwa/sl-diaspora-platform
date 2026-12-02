@@ -75,6 +75,12 @@ export default function AdminVerification() {
                   <div className="text-xs text-muted">
                     {p.category} · {p.firm} · {p.city}, {p.country}
                   </div>
+                  {(p.regulator || p.registrationNumber) && (
+                    <div className="mt-0.5 text-xs text-muted">
+                      Check with {p.regulator || "the regulator"}: <span className="font-mono">{p.registrationNumber || "no number given"}</span>
+                      {p.email ? ` · ${p.email}` : ""}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-3">
                   <StatusPill status={p.verificationStatus} />

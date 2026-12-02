@@ -1,4 +1,5 @@
 // Master admin: roles, permissions, and starting data for moderation features.
+import { UK_CITIES } from "./seed.js";
 
 export const ROLES = {
   "Master admin": ["overview", "members", "ids", "chats", "reports", "content", "broadcast", "staff", "audit"],
@@ -32,6 +33,32 @@ export const CHAT_ROOMS = [
   { key: "home", label: "Back home", blurb: "News, travel and projects in Sierra Leone." },
   { key: "youth", label: "Youth group chat", blurb: "The live group chat on the Youth connection page.", hidden: true },
 ];
+
+// City rooms: "city:London" for the community, "youth:London" for young members.
+export const CHAT_CITIES = UK_CITIES;
+export const cityRoom = (city) => `city:${city}`;
+export const youthRoom = (city) => (city ? `youth:${city}` : "youth");
+
+export function roomLabel(key) {
+  if (!key) return "";
+  if (key.startsWith("city:")) return `${key.slice(5)} community`;
+  if (key === "youth") return "Youth: all UK";
+  if (key.startsWith("youth:")) return `Youth: ${key.slice(6)}`;
+  return CHAT_ROOMS.find((r) => r.key === key)?.label || key;
+}
+
+// Rooms whose must-see messages a member is notified about: the community-wide
+// rooms, their own city, and the youth rooms if they are in Youth Connection.
+export function followedRooms(member) {
+  if (!member) return [];
+  const rooms = CHAT_ROOMS.filter((r) => !r.hidden).map((r) => r.key);
+  if (member.city) rooms.push(cityRoom(member.city));
+  if (member.isYouth) {
+    rooms.push(youthRoom());
+    if (member.city) rooms.push(youthRoom(member.city));
+  }
+  return rooms;
+}
 
 export const REPORT_REASONS = [
   "Spam or scam",
@@ -84,6 +111,10 @@ export const seedSiteSettings = {
     },
   ],
   bannedWords: DEFAULT_BANNED_WORDS,
+  // Referrals: share of each in-platform fee kept by Diaspora Connect, and the
+  // pro bono cases each professional takes on per year.
+  serviceFeePercent: 20,
+  proBonoPerYear: 5,
 };
 
 const daysAgo = (n, h = 10) => {

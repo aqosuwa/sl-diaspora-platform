@@ -179,6 +179,108 @@ await as(null, async () => {
   ok((await q("select id from members")).length === 0 && (await q("select id from jobs")).length === 0, "public cannot read members or jobs");
 }, "anon");
 
+// ---------------- Referral marketplace ----------------
+ok((await count("select 1 from professionals")) === 18, "seed: 18 professionals");
+const proKoroma = await signup("ibrahim.koroma@example.com", { kind: "professional" });
+const proSesay = await signup("fatima.sesay@example.com", { kind: "professional" });
+const proGP = await signup("sahr.mansaray@example.com", { kind: "professional" });
+const proNew = await signup("new.pro@example.com", { kind: "professional", fullName: "New Pro", category: "Accountant", city: "Leeds" });
+ok((await db.query("select auth_uid from professionals where id='pro_1'")).rows[0].auth_uid === proKoroma, "professional sign-up links the existing profile");
+const np = (await db.query("select data from professionals where auth_uid=$1", [proNew])).rows[0];
+ok(np && np.data.verificationStatus === "pending" && np.data.city === "Leeds", "new professional sign-up creates a pending profile");
+let refId;
+await as(newbie, async () => {
+  const dirP = await q("select * from professional_directory()");
+  ok(dirP.length === 16 && !dirP.some((p) => p.data.email || p.data.phone), "members see verified professionals without email or phone");
+  ok((await q("select id from professionals")).length === 0, "members cannot read professional records directly");
+  await q(`insert into referrals (id, data) values ('ref_t1', '{"id":"ref_t1","category":"Immigration Lawyer","country":"United Kingdom","city":"London","urgency":"soon","hardship":true,"description":"Visa question","status":"Matched","matchedProfessionalId":"pro_10","offers":[{"professionalId":"pro_10","status":"pending"}]}')`);
+  const r = (await q("select data from referrals where id='ref_t1'"))[0].data;
+  ok(r.status === "Open" && r.offers.length === 0 && r.matchedProfessionalId === null && r.sentTo === 3, "new request starts Open and goes to the 3 matching lawyers in London");
+  refId = "ref_t1";
+});
+await as(proKoroma, async () => {
+  const reqs = (await q("select professional_requests() as r"))[0].r;
+  const mine = reqs.find((x) => x.id === refId);
+  ok(mine && !("memberId" in mine) && !mine.client && mine.hardship === true, "professional sees the request anonymously");
+  ok((await q("select id from referrals")).length === 0, "professionals cannot read referrals directly");
+  ok((await q("select * from member_directory()")).length === 0, "professionals cannot look up member names");
+  ok((await q("select id from professionals")).length === 1, "professional sees only their own full profile");
+  ok(await fails(`select offer_referral('${refId}', 0, false, 'x')`, /PRICE_REQUIRED/), "a paid offer needs a price");
+  await q(`select offer_referral('${refId}', 180, false, 'Happy to help')`);
+  await q(`update referrals set data = data || '{"matchedProfessionalId":"pro_1"}' where id='${refId}'`);
+});
+await as(proGP, async () => {
+  const reqs = (await q("select professional_requests() as r"))[0].r;
+  ok(!reqs.some((x) => x.id === refId), "a GP does not receive an immigration request");
+  ok(await fails(`select offer_referral('${refId}', 50, false, '')`, /NOT_FOR_YOU/), "professionals can't answer requests meant for others");
+});
+await as(proSesay, async () => {
+  await q(`select offer_referral('${refId}', 0, true, 'I can do this pro bono')`);
+});
+await as(proNew, async () => {
+  ok((await q("select professional_requests() as r"))[0].r.length === 0, "unverified professionals receive no requests");
+});
+await as(newbie, async () => {
+  const r = (await q(`select data from referrals where id='${refId}'`))[0].data;
+  ok(r.status === "Offers received" && r.offers.length === 2 && !r.matchedProfessionalId, "member sees both offers; a professional can't match themselves");
+  await q(`update referrals set data = data || '{"matchedProfessionalId":"pro_1","status":"Matched"}' where id='${refId}'`);
+  ok((await q(`select data->>'status' s from referrals where id='${refId}'`))[0].s === "Offers received", "member can't match by editing the record");
+  ok(await fails(`select choose_offer('${refId}', 'pro_1', null)`, /PAYMENT_REQUIRED/), "choosing a paid offer needs payment");
+  ok(await fails(`select choose_offer('${refId}', 'pro_1', '{"status":"Paid","amount":50}')`, /PAYMENT_REQUIRED/), "payment must match the offer price");
+  const chosen = (await q(`select choose_offer('${refId}', 'pro_9', null) as d`))[0].d;
+  ok(chosen.status === "Matched" && chosen.proBono === true && chosen.professionalContact.email === "fatima.sesay@example.com", "member chooses the pro bono offer and gets contact details");
+});
+await as(proSesay, async () => {
+  const clients = (await q("select my_clients() as c"))[0].c;
+  ok(clients[0]?.client?.email === "new.person@example.com", "chosen professional gets the client's contact details");
+  await q(`select complete_referral('${refId}')`);
+});
+await as(proKoroma, async () => {
+  const reqs = (await q("select professional_requests() as r"))[0].r;
+  const seen = reqs.find((x) => x.id === refId);
+  ok(seen && seen.status === "Closed" && !seen.client, "the professional who wasn't chosen sees it as closed, with no client details");
+});
+ok((await db.query(`select data->>'status' s from referrals where id='${refId}'`)).rows[0].s === "Completed", "professional can mark the work completed");
+await db.query(`update site_settings set data = data || '{"proBonoPerYear":1}' where id='site'`);
+await as(newbie, async () => {
+  await q(`insert into referrals (id, data) values ('ref_t2', '{"id":"ref_t2","category":"Immigration Lawyer","country":"United Kingdom","city":"London","hardship":true,"description":"Second"}')`);
+});
+await as(proSesay, async () => {
+  ok(await fails(`select offer_referral('ref_t2', 0, true, '')`, /PRO_BONO_LIMIT/), "pro bono offers stop once the yearly quota is used");
+  await q(`select offer_referral('ref_t2', 140, false, '')`);
+});
+await db.query(`update site_settings set data = data || '{"proBonoPerYear":5}' where id='site'`);
+await as(newbie, async () => {
+  const pay = { status: "Paid", amount: 140, method: "card", receiptNo: "RCT-TEST" };
+  const d = (await q(`select choose_offer('ref_t2', 'pro_9', $1) as d`, [pay]))[0].d;
+  ok(d.payment.serviceFee === 28 && d.payment.payout === 112, "20% service fee and professional payout are recorded");
+});
+
+// ---------------- Chat: must-see requests and media ----------------
+await as(newbie, async () => {
+  await q(`insert into chat_messages (id, data) values ('cm_pin', '{"id":"cm_pin","room":"city:Leeds","text":"Meeting on Saturday","pinned":true,"pinRequest":"pending"}')`);
+  const m = (await q("select data from chat_messages where id='cm_pin'"))[0].data;
+  ok(!m.pinned && m.pinRequest === "pending" && m.pinRequestedAt, "members can ask for a must-see but can't pin directly");
+  await q(`insert into chat_messages (id, data) values ('cm_pin2', '{"id":"cm_pin2","room":"city:Leeds","text":"Another"}')`);
+  await q(`update chat_messages set data = data || '{"pinRequest":"pending"}' where id='cm_pin2'`);
+  ok((await q("select data->>'pinRequest' p from chat_messages where id='cm_pin2'"))[0].p === "pending", "author can ask for a must-see on their own message");
+  ok(!(await fails(`insert into storage.objects (bucket_id, name) values ('chat-media', '${nm.id}/cm_pin/photo.jpg')`)), "members upload chat media into their own folder");
+  ok(await fails(`insert into storage.objects (bucket_id, name) values ('chat-media', 'mem_1/x/photo.jpg')`), "members can't upload chat media into someone else's folder");
+});
+await as(aminata, async () => {
+  await q(`update chat_messages set data = data || '{"pinRequest":"pending","pinned":true}' where id='cm_pin2'`);
+  const m = (await q("select data from chat_messages where id='cm_pin2'"))[0].data;
+  ok(!m.pinned && m.flagged === true, "someone else's must-see attempt counts only as a report");
+  ok((await q("select id from storage.objects where bucket_id='chat-media'")).length === 1, "members can see chat media");
+});
+await as(proKoroma, async () => {
+  ok((await q("select id from storage.objects where bucket_id='chat-media'")).length === 0, "professionals can't see community chat media");
+});
+await as(hawa, async () => {
+  await q(`update chat_messages set data = data || '{"pinned":true,"pinRequest":"approved"}' where id='cm_pin'`);
+  ok((await q("select data->>'pinned' p from chat_messages where id='cm_pin'"))[0].p === "true", "staff approve a must-see");
+});
+
 // Suspended member cannot post
 await db.query(`update members set data = data || '{"status":"suspended"}' where id='mem_1'`);
 await as(aminata, async () => {

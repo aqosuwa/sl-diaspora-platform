@@ -6,6 +6,8 @@ import StatusPill from "../../components/StatusPill";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
 import { Field, Select } from "../../components/FormField";
+import { urgencyLabel, proBonoUsedFor, settingsFrom } from "../../lib/referrals";
+import { gbp } from "../../data/payments";
 
 export default function AdminReferrals() {
   const { state, actions } = useApp();
@@ -22,7 +24,8 @@ export default function AdminReferrals() {
       (p) =>
         p.category === r.category &&
         p.verificationStatus === "verified" &&
-        (!r.country || p.country === r.country)
+        (!r.country || p.country === r.country) &&
+        (!r.city || p.city === r.city)
     );
     setProId(candidates[0]?.id || "");
   }
@@ -30,7 +33,7 @@ export default function AdminReferrals() {
   function handleMatch(e) {
     e.preventDefault();
     if (!proId) return;
-    actions.matchReferral(matching.id, proId);
+    actions.matchReferral(matching.id, proId, state.professionals);
     setMatching(null);
   }
 
@@ -42,9 +45,15 @@ export default function AdminReferrals() {
         (p) =>
           p.category === matching.category &&
           p.verificationStatus === "verified" &&
-          (!matching.country || p.country === matching.country)
+          (!matching.country || p.country === matching.country) &&
+          (!matching.city || p.city === matching.city)
       )
     : [];
+  const { proBonoPerYear } = settingsFrom(state.siteSettings);
+  const proBonoRows = state.professionals
+    .filter((p) => p.verificationStatus === "verified")
+    .map((p) => ({ p, used: proBonoUsedFor(p.id, state.referrals) }))
+    .sort((a, b) => b.used - a.used);
 
   return (
     <div>
@@ -67,11 +76,26 @@ export default function AdminReferrals() {
                       <div className="font-medium text-charcoal">
                         {member?.fullName || "Unknown"} — {r.category}
                       </div>
-                      <div className="text-xs text-muted">{r.country}</div>
+                      <div className="text-xs text-muted">
+                        {[r.city, r.country].filter(Boolean).join(", ")}
+                        {r.urgency ? ` · ${urgencyLabel(r.urgency)}` : ""}
+                        {r.sentTo != null ? ` · sent to ${r.sentTo}` : ""}
+                        {r.hardship ? " · pro bono requested" : ""}
+                      </div>
                       <div className="mt-1 text-xs text-muted">"{r.description}"</div>
+                      {(r.offers || []).length > 0 && !pro && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {r.offers.map((o) => (
+                            <span key={o.professionalId} className="rounded-full bg-cream px-2.5 py-1 text-[11px] font-medium text-charcoal/80">
+                              {o.fullName || o.professionalId}: {o.proBono ? "pro bono" : gbp(o.price)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       {pro && (
                         <div className="mt-1 text-xs text-green">
                           Matched to {pro.fullName} ({pro.firm}, {pro.city})
+                          {r.proBono ? " · pro bono" : r.payment ? ` · ${gbp(r.payment.amount)} paid, ${gbp(r.payment.serviceFee || 0)} service fee` : ""}
                         </div>
                       )}
                     </div>
@@ -99,6 +123,34 @@ export default function AdminReferrals() {
               );
             })
           )}
+        </div>
+
+        <h2 className="mt-10 font-serif text-lg font-semibold text-charcoal">Pro bono this year</h2>
+        <p className="text-sm text-muted">Each verified professional is asked to take on {proBonoPerYear} pro bono cases a year.</p>
+        <div className="mt-3 overflow-x-auto rounded-[1.4rem] bg-white ring-1 ring-green-dark/[0.04]">
+          <table className="w-full min-w-[32rem] text-left text-sm">
+            <thead>
+              <tr className="text-[11px] uppercase tracking-wider text-muted">
+                <th className="px-5 py-3 font-medium">Professional</th>
+                <th className="px-5 py-3 font-medium">City</th>
+                <th className="px-5 py-3 font-medium">Pro bono</th>
+              </tr>
+            </thead>
+            <tbody>
+              {proBonoRows.map(({ p, used }) => (
+                <tr key={p.id} className="border-t border-dashed border-green-dark/10">
+                  <td className="px-5 py-3"><span className="font-medium text-charcoal">{p.fullName}</span><span className="block text-xs text-muted">{p.category}</span></td>
+                  <td className="px-5 py-3 text-muted">{p.city}</td>
+                  <td className="px-5 py-3">
+                    <span className="flex items-center gap-3">
+                      <span className="h-2 w-24 overflow-hidden rounded-full bg-[#eef3f0]"><span className="block h-full rounded-full bg-gold" style={{ width: `${Math.min(100, (used / proBonoPerYear) * 100)}%` }} /></span>
+                      <span className="text-xs font-semibold text-charcoal">{used} of {proBonoPerYear}</span>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 

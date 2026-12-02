@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { CHAT_CITIES, youthRoom } from "../../data/master";
 import { useApp } from "../../context/AppContext";
 import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
@@ -9,6 +11,12 @@ import PageHeader from "../../components/PageHeader";
 
 export default function Youth() {
   const { state, actions, currentMember } = useApp();
+  const [params, setParams] = useSearchParams();
+  const myCity = CHAT_CITIES.includes(currentMember.city) ? currentMember.city : null;
+  const youthCities = myCity ? [myCity, ...CHAT_CITIES.filter((c) => c !== myCity)] : CHAT_CITIES;
+  const requestedRoom = params.get("room");
+  const chatRoom = requestedRoom && (requestedRoom === youthRoom() || CHAT_CITIES.some((c) => youthRoom(c) === requestedRoom)) ? requestedRoom : youthRoom();
+  const chatCity = chatRoom === youthRoom() ? null : chatRoom.slice(6);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -49,10 +57,28 @@ export default function Youth() {
       />
 
       <div className="mt-4">
+        <div className="mb-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="Youth chat rooms">
+          {[null, ...youthCities].map((c) => {
+            const key = youthRoom(c);
+            const active = chatRoom === key;
+            return (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setParams({ room: key }, { replace: true })}
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${active ? "bg-green-dark text-white" : "bg-white text-charcoal ring-1 ring-green-dark/[0.06] hover:bg-green-50"}`}
+              >
+                {c ? c : "All UK"}
+                {c && c === myCity && <span className={`ml-1.5 text-[10px] ${active ? "text-gold" : "text-green"}`}>· your city</span>}
+              </button>
+            );
+          })}
+        </div>
         <ChatRoom
-          room="youth"
-          title="Youth group chat"
-          blurb="One shared space for young members to chat, ask questions and make plans together."
+          room={chatRoom}
+          title={chatCity ? `${chatCity} youth chat` : "Youth group chat: all UK"}
+          blurb={chatCity ? `For young members in and around ${chatCity}: meetups, study groups and local events.` : "One shared space for young members across the UK to chat, ask questions and make plans together."}
         />
       </div>
 

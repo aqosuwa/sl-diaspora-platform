@@ -84,7 +84,7 @@ function Sidebar({ nav, profile, footer, onLogout, label }) {
   );
 }
 
-export default function AppShell({ nav, profile, footer, actions, search = false, label = "Main", banner, onLogout, children }) {
+export default function AppShell({ nav, profile, footer, actions, bell, search = false, label = "Main", banner, onLogout, children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -133,8 +133,9 @@ export default function AppShell({ nav, profile, footer, actions, search = false
           </span>
           <span className="truncate font-display text-[15px] font-semibold tracking-tight">Diaspora Connect</span>
         </Link>
+        {bell && <span className="ml-auto">{bell(true)}</span>}
         {profile.to ? (
-          <Link to={profile.to} aria-label={profile.name} className="ml-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gold text-sm font-semibold text-green-dark">
+          <Link to={profile.to} aria-label={profile.name} className={`${bell ? "" : "ml-auto "} flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gold text-sm font-semibold text-green-dark`}>
             {profile.initial}
           </Link>
         ) : (
@@ -177,7 +178,7 @@ export default function AppShell({ nav, profile, footer, actions, search = false
                 />
               </form>
             )}
-            <div className="ml-auto flex items-center gap-3">{actions}</div>
+            <div className="ml-auto flex items-center gap-3">{bell && bell(false)}{actions}</div>
           </div>
         )}
         <main>{children}</main>

@@ -1,5 +1,10 @@
 const STYLES = {
   verified: "bg-green-50 text-green border border-green/20",
+  completed: "bg-green-50 text-green border border-green/20",
+  open: "bg-blue/10 text-blue-dark border border-blue/20",
+  offered: "bg-blue/10 text-blue-dark border border-blue/20",
+  new: "bg-gold/15 text-gold-dark border border-gold/30",
+  "offers received": "bg-gold/15 text-gold-dark border border-gold/30",
   published: "bg-green-50 text-green border border-green/20",
   available: "bg-green-50 text-green border border-green/20",
   matched: "bg-blue/10 text-blue-dark border border-blue/20",

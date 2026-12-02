@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import AppShell from "./AppShell";
+import NotificationBell from "./NotificationBell";
 import Icon from "./Icon";
 import { useApp } from "../context/AppContext";
 import { SECTIONS } from "../data/master";
@@ -22,7 +23,12 @@ const MEMBER_NAV = [
   { to: "/profile", label: "My profile", icon: "user" },
 ];
 
-const AUTH_PATHS = ["/login", "/register", "/admin/login", "/master/login", "/reset-password"];
+const AUTH_PATHS = ["/login", "/register", "/admin/login", "/master/login", "/reset-password", "/pro/login", "/pro/register"];
+const PRO_NAV = [
+  { to: "/pro", label: "Requests", icon: "briefcase", end: true },
+  { to: "/pro/clients", label: "Clients", icon: "users" },
+  { to: "/pro/profile", label: "My profile", icon: "user" },
+];
 
 const FACE_COLOURS = ["#e3b341", "#1eb53a", "#0f6aa6", "#f1f5f3", "#c98a2e"];
 
@@ -36,7 +42,7 @@ function initialOf(name) {
 }
 
 export default function Layout() {
-  const { state, currentMember, currentStaff, commissionStaff, can, actions, recovering, syncError, clearSyncError } = useApp();
+  const { state, currentMember, currentStaff, commissionStaff, currentProfessional, can, actions, recovering, syncError, clearSyncError } = useApp();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const pendingSignOut = useRef(null);
@@ -89,6 +95,7 @@ export default function Layout() {
       <AppShell
         label="Member"
         nav={MEMBER_NAV}
+        bell={(dark) => <NotificationBell dark={dark} />}
         profile={{ initial: initialOf(currentMember.fullName), name: currentMember.fullName, sub: currentMember.email, to: "/profile" }}
         search
         banner={bannerEl}
@@ -121,6 +128,28 @@ export default function Layout() {
             </span>
           </Link>
         }
+      >
+        <Outlet />
+      </AppShell>
+    );
+  }
+
+  /* ---------- Professional portal ---------- */
+  if (currentProfessional && pathname.startsWith("/pro") && !AUTH_PATHS.includes(pathname)) {
+    return (
+      <AppShell
+        label="Professional"
+        nav={PRO_NAV}
+        profile={{
+          initial: initialOf(currentProfessional.fullName.replace(/^(Dr\.?|Barrister|Solicitor)\s+/i, "")),
+          name: currentProfessional.fullName,
+          sub: `${currentProfessional.category} · ${currentProfessional.city}`,
+          to: "/pro/profile",
+          tag: currentProfessional.verificationStatus === "verified" ? "Verified professional" : "Awaiting verification",
+        }}
+        banner={bannerEl}
+        onLogout={() => signOut(actions.logout)}
+        actions={<Link to="/" className={topLight}><Icon name="globe" size={15} /> Main site</Link>}
       >
         <Outlet />
       </AppShell>

@@ -1,15 +1,30 @@
-// Dummy seed data for the SL Diaspora Platform prototype.
-// Nothing here touches a real backend — it's loaded into AppContext
-// and mutated/persisted to localStorage from there.
+// Starting data for Diaspora Connect. Used as-is when the site runs without a
+// backend, and turned into supabase/seed.sql by scripts/build-seed.mjs.
 
 export const REFERRAL_CATEGORIES = [
   "Immigration Lawyer",
   "Family Lawyer",
+  "Employment Lawyer",
   "GP / Doctor",
+  "Dentist",
   "Mental Health / Therapist",
   "Accountant",
+  "Financial Adviser",
   "Other",
 ];
+
+// Words people search with, mapped to the categories they mean.
+export const CATEGORY_KEYWORDS = {
+  "Immigration Lawyer": ["lawyer", "solicitor", "barrister", "immigration", "visa", "asylum", "legal"],
+  "Family Lawyer": ["lawyer", "solicitor", "barrister", "family", "divorce", "custody", "legal"],
+  "Employment Lawyer": ["lawyer", "solicitor", "employment", "work", "dismissal", "legal"],
+  "GP / Doctor": ["doctor", "gp", "medical", "health", "clinic", "physician"],
+  Dentist: ["dentist", "dental", "teeth"],
+  "Mental Health / Therapist": ["therapist", "therapy", "counsellor", "counselling", "mental", "psychologist", "wellbeing"],
+  Accountant: ["accountant", "accounting", "tax", "bookkeeping", "self-assessment"],
+  "Financial Adviser": ["financial", "adviser", "advisor", "mortgage", "pension", "investment", "money"],
+  Other: [],
+};
 
 export const JOB_CATEGORIES = [
   "Healthcare",
@@ -27,10 +42,14 @@ export const UK_CITIES = [
   "Manchester",
   "Birmingham",
   "Leeds",
+  "Leicester",
   "Bristol",
-  "Glasgow",
+  "Liverpool",
+  "Nottingham",
   "Sheffield",
   "Coventry",
+  "Cardiff",
+  "Glasgow",
 ];
 
 export const SL_CITIES = ["Freetown", "Bo", "Kenema", "Makeni", "Koidu", "Waterloo"];
@@ -85,89 +104,513 @@ export const seedProfessionals = [
     id: "pro_1",
     fullName: "Barrister Ibrahim Koroma",
     category: "Immigration Lawyer",
+    specialisms: [
+      "Indefinite leave to remain",
+      "Spouse visas",
+      "Asylum appeals"
+    ],
     firm: "Koroma & Associates",
     city: "London",
     country: "United Kingdom",
     bio: "15 years practising UK immigration and asylum law; works regularly with the SL diaspora community.",
     verificationStatus: "verified",
     availability: "available",
+    email: "ibrahim.koroma@example.com",
+    phone: "+44 20 7946 0101",
+    regulator: "Bar Standards Board",
+    registrationNumber: "BSB-482110",
+    yearsExperience: 15,
+    languages: [
+      "English",
+      "Krio",
+      "Temne"
+    ],
+    standardFee: 250,
+    platformFee: 180,
+    feeUnit: "per consultation"
   },
   {
     id: "pro_2",
     fullName: "Dr. Isata Conteh",
     category: "GP / Doctor",
+    specialisms: [
+      "Family medicine",
+      "Women's health",
+      "Migrant health"
+    ],
     firm: "Conteh Family Practice",
     city: "Manchester",
     country: "United Kingdom",
-    bio: "NHS GP with a special interest in diaspora and migrant health.",
+    bio: "GP with a special interest in diaspora and migrant health. Private appointments alongside NHS work.",
     verificationStatus: "verified",
     availability: "available",
+    email: "isata.conteh@example.com",
+    phone: "+44 161 496 0202",
+    regulator: "GMC",
+    registrationNumber: "GMC-7012345",
+    yearsExperience: 11,
+    languages: [
+      "English",
+      "Krio",
+      "Mende"
+    ],
+    standardFee: 120,
+    platformFee: 85,
+    feeUnit: "per private appointment"
   },
   {
     id: "pro_3",
     fullName: "Abu Bakarr Jalloh",
     category: "Accountant",
+    specialisms: [
+      "Self-assessment",
+      "Small business accounts",
+      "VAT"
+    ],
     firm: "Jalloh Accounting Services",
     city: "London",
     country: "United Kingdom",
     bio: "Chartered accountant supporting diaspora-owned small businesses and self-assessment filings.",
     verificationStatus: "verified",
     availability: "available",
+    email: "abubakarr.jalloh@example.com",
+    phone: "+44 20 7946 0303",
+    regulator: "ICAEW",
+    registrationNumber: "ICAEW-8833012",
+    yearsExperience: 9,
+    languages: [
+      "English",
+      "Krio",
+      "Fula"
+    ],
+    standardFee: 200,
+    platformFee: 140,
+    feeUnit: "per tax return"
   },
   {
     id: "pro_4",
     fullName: "Yeama Thorlu-Bangura",
     category: "Family Lawyer",
+    specialisms: [
+      "Divorce",
+      "Child arrangements",
+      "Domestic abuse orders"
+    ],
     firm: "Thorlu-Bangura Legal",
     city: "Birmingham",
     country: "United Kingdom",
-    bio: "Family law solicitor handling divorce, custody, and domestic matters.",
+    bio: "Family law solicitor handling divorce, custody and domestic matters.",
     verificationStatus: "verified",
     availability: "limited",
+    email: "yeama.tb@example.com",
+    phone: "+44 121 496 0404",
+    regulator: "SRA",
+    registrationNumber: "SRA-615204",
+    yearsExperience: 13,
+    languages: [
+      "English",
+      "Krio"
+    ],
+    standardFee: 220,
+    platformFee: 160,
+    feeUnit: "per consultation"
   },
   {
     id: "pro_5",
     fullName: "Dr. Musu Fofanah",
     category: "Mental Health / Therapist",
+    specialisms: [
+      "Anxiety",
+      "Resettlement stress",
+      "Bereavement"
+    ],
     firm: "Fofanah Wellbeing Practice",
     city: "London",
     country: "United Kingdom",
     bio: "Counselling psychologist with experience supporting diaspora and resettlement-related stress.",
     verificationStatus: "pending",
     availability: "available",
+    email: "musu.fofanah@example.com",
+    phone: "+44 20 7946 0505",
+    regulator: "HCPC",
+    registrationNumber: "PYL-034512",
+    yearsExperience: 8,
+    languages: [
+      "English",
+      "Krio",
+      "Mende"
+    ],
+    standardFee: 90,
+    platformFee: 60,
+    feeUnit: "per session"
   },
   {
     id: "pro_6",
     fullName: "Dr. Alhaji Turay",
     category: "GP / Doctor",
+    specialisms: [
+      "General practice",
+      "Malaria and tropical medicine"
+    ],
     firm: "Turay Medical Clinic",
     city: "Freetown",
     country: "Sierra Leone",
     bio: "General practitioner in Freetown supporting diaspora members with family healthcare needs back home.",
     verificationStatus: "verified",
     availability: "available",
+    email: "alhaji.turay@example.com",
+    phone: "+232 76 000 606",
+    regulator: "SL Medical and Dental Council",
+    registrationNumber: "SLMDC-2231",
+    yearsExperience: 17,
+    languages: [
+      "English",
+      "Krio",
+      "Temne"
+    ],
+    standardFee: 40,
+    platformFee: 30,
+    feeUnit: "per appointment"
   },
   {
     id: "pro_7",
     fullName: "Solicitor Hawa Kargbo",
     category: "Family Lawyer",
+    specialisms: [
+      "Land and property",
+      "Inheritance",
+      "Family matters"
+    ],
     firm: "Kargbo Chambers",
     city: "Freetown",
     country: "Sierra Leone",
-    bio: "Handles land, inheritance, and family matters in Sierra Leone for diaspora clients abroad.",
+    bio: "Handles land, inheritance and family matters in Sierra Leone for diaspora clients abroad.",
     verificationStatus: "verified",
     availability: "available",
+    email: "hawa.kargbo@example.com",
+    phone: "+232 77 000 707",
+    regulator: "Sierra Leone Bar Association",
+    registrationNumber: "SLBA-1187",
+    yearsExperience: 12,
+    languages: [
+      "English",
+      "Krio",
+      "Limba"
+    ],
+    standardFee: 150,
+    platformFee: 110,
+    feeUnit: "per consultation"
   },
   {
     id: "pro_8",
     fullName: "Mohamed Lamin Kamara",
     category: "Accountant",
+    specialisms: [
+      "Property income",
+      "Business registration"
+    ],
     firm: "Kamara & Partners Accounting",
     city: "Bo",
     country: "Sierra Leone",
     bio: "Chartered accountant supporting diaspora-owned property and business interests in Sierra Leone.",
     verificationStatus: "pending",
     availability: "available",
+    email: "mohamed.kamara@example.com",
+    phone: "+232 78 000 808",
+    regulator: "ICASL",
+    registrationNumber: "ICASL-0419",
+    yearsExperience: 10,
+    languages: [
+      "English",
+      "Krio",
+      "Mende"
+    ],
+    standardFee: 80,
+    platformFee: 60,
+    feeUnit: "per engagement"
+  },
+  {
+    id: "pro_9",
+    fullName: "Solicitor Fatima Sesay",
+    category: "Immigration Lawyer",
+    specialisms: [
+      "Student visas",
+      "Skilled worker visas",
+      "Citizenship"
+    ],
+    firm: "Sesay Immigration Law",
+    city: "London",
+    country: "United Kingdom",
+    bio: "Solicitor focused on work and study routes, settlement and British citizenship applications.",
+    verificationStatus: "verified",
+    availability: "available",
+    email: "fatima.sesay@example.com",
+    phone: "+44 20 7946 0909",
+    regulator: "SRA",
+    registrationNumber: "SRA-702233",
+    yearsExperience: 7,
+    languages: [
+      "English",
+      "Krio"
+    ],
+    standardFee: 200,
+    platformFee: 140,
+    feeUnit: "per consultation"
+  },
+  {
+    id: "pro_10",
+    fullName: "Barrister Joseph Bangura",
+    category: "Immigration Lawyer",
+    specialisms: [
+      "Appeals and tribunals",
+      "Judicial review",
+      "Deportation"
+    ],
+    firm: "Bangura Chambers",
+    city: "London",
+    country: "United Kingdom",
+    bio: "Barrister representing clients at the First-tier and Upper Tribunal.",
+    verificationStatus: "verified",
+    availability: "limited",
+    email: "joseph.bangura@example.com",
+    phone: "+44 20 7946 1010",
+    regulator: "Bar Standards Board",
+    registrationNumber: "BSB-519044",
+    yearsExperience: 19,
+    languages: [
+      "English",
+      "Krio",
+      "Temne"
+    ],
+    standardFee: 350,
+    platformFee: 260,
+    feeUnit: "per consultation"
+  },
+  {
+    id: "pro_11",
+    fullName: "Solicitor Aminata Koroma",
+    category: "Immigration Lawyer",
+    specialisms: [
+      "Family visas",
+      "EU settlement",
+      "Visitor visas"
+    ],
+    firm: "Koroma Legal Manchester",
+    city: "Manchester",
+    country: "United Kingdom",
+    bio: "Helps families in the North West with visa, settlement and visitor applications.",
+    verificationStatus: "verified",
+    availability: "available",
+    email: "aminata.koroma@example.com",
+    phone: "+44 161 496 1111",
+    regulator: "SRA",
+    registrationNumber: "SRA-688120",
+    yearsExperience: 6,
+    languages: [
+      "English",
+      "Krio",
+      "Mende"
+    ],
+    standardFee: 180,
+    platformFee: 125,
+    feeUnit: "per consultation"
+  },
+  {
+    id: "pro_12",
+    fullName: "Dr. Sahr Mansaray",
+    category: "GP / Doctor",
+    specialisms: [
+      "Men's health",
+      "Diabetes",
+      "Travel medicine"
+    ],
+    firm: "Mansaray Private Clinic",
+    city: "London",
+    country: "United Kingdom",
+    bio: "Private GP offering same-week appointments, health checks and travel vaccinations.",
+    verificationStatus: "verified",
+    availability: "available",
+    email: "sahr.mansaray@example.com",
+    phone: "+44 20 7946 1212",
+    regulator: "GMC",
+    registrationNumber: "GMC-7098812",
+    yearsExperience: 14,
+    languages: [
+      "English",
+      "Krio",
+      "Kono"
+    ],
+    standardFee: 110,
+    platformFee: 80,
+    feeUnit: "per private appointment"
+  },
+  {
+    id: "pro_13",
+    fullName: "Dr. Kadiatu Kamara",
+    category: "GP / Doctor",
+    specialisms: [
+      "Children's health",
+      "Sickle cell",
+      "Family medicine"
+    ],
+    firm: "Kamara Family Clinic",
+    city: "Manchester",
+    country: "United Kingdom",
+    bio: "Private family doctor with a focus on children's health and sickle cell care.",
+    verificationStatus: "verified",
+    availability: "available",
+    email: "kadiatu.kamara@example.com",
+    phone: "+44 161 496 1313",
+    regulator: "GMC",
+    registrationNumber: "GMC-7120456",
+    yearsExperience: 9,
+    languages: [
+      "English",
+      "Krio",
+      "Temne"
+    ],
+    standardFee: 115,
+    platformFee: 80,
+    feeUnit: "per private appointment"
+  },
+  {
+    id: "pro_14",
+    fullName: "Dr. Foday Kanu",
+    category: "GP / Doctor",
+    specialisms: [
+      "General practice",
+      "Hypertension"
+    ],
+    firm: "Leicester Wellbeing Clinic",
+    city: "Leicester",
+    country: "United Kingdom",
+    bio: "Private GP in Leicester, evening and weekend appointments available.",
+    verificationStatus: "verified",
+    availability: "available",
+    email: "foday.kanu@example.com",
+    phone: "+44 116 496 1414",
+    regulator: "GMC",
+    registrationNumber: "GMC-7065501",
+    yearsExperience: 12,
+    languages: [
+      "English",
+      "Krio"
+    ],
+    standardFee: 100,
+    platformFee: 70,
+    feeUnit: "per private appointment"
+  },
+  {
+    id: "pro_15",
+    fullName: "Solicitor Ramatu Bah",
+    category: "Immigration Lawyer",
+    specialisms: [
+      "Settlement",
+      "Spouse visas"
+    ],
+    firm: "Bah & Co Solicitors",
+    city: "Leicester",
+    country: "United Kingdom",
+    bio: "Immigration solicitor serving the East Midlands.",
+    verificationStatus: "verified",
+    availability: "available",
+    email: "ramatu.bah@example.com",
+    phone: "+44 116 496 1515",
+    regulator: "SRA",
+    registrationNumber: "SRA-711340",
+    yearsExperience: 5,
+    languages: [
+      "English",
+      "Krio",
+      "Fula"
+    ],
+    standardFee: 170,
+    platformFee: 120,
+    feeUnit: "per consultation"
+  },
+  {
+    id: "pro_16",
+    fullName: "Abdul Conteh",
+    category: "Accountant",
+    specialisms: [
+      "Payroll",
+      "Company accounts",
+      "Self-assessment"
+    ],
+    firm: "Conteh Accounts Bristol",
+    city: "Bristol",
+    country: "United Kingdom",
+    bio: "Accountant for sole traders and small companies across the South West.",
+    verificationStatus: "verified",
+    availability: "available",
+    email: "abdul.conteh@example.com",
+    phone: "+44 117 496 1616",
+    regulator: "ACCA",
+    registrationNumber: "ACCA-2290318",
+    yearsExperience: 8,
+    languages: [
+      "English",
+      "Krio"
+    ],
+    standardFee: 180,
+    platformFee: 130,
+    feeUnit: "per tax return"
+  },
+  {
+    id: "pro_17",
+    fullName: "Solicitor Marie Sesay",
+    category: "Employment Lawyer",
+    specialisms: [
+      "Unfair dismissal",
+      "Discrimination",
+      "Settlement agreements"
+    ],
+    firm: "Sesay Employment Law",
+    city: "Birmingham",
+    country: "United Kingdom",
+    bio: "Employment solicitor advising employees on disputes and settlement agreements.",
+    verificationStatus: "verified",
+    availability: "available",
+    email: "marie.sesay@example.com",
+    phone: "+44 121 496 1717",
+    regulator: "SRA",
+    registrationNumber: "SRA-694251",
+    yearsExperience: 10,
+    languages: [
+      "English",
+      "Krio"
+    ],
+    standardFee: 210,
+    platformFee: 150,
+    feeUnit: "per consultation"
+  },
+  {
+    id: "pro_18",
+    fullName: "Christiana Williams",
+    category: "Mental Health / Therapist",
+    specialisms: [
+      "Young people",
+      "Identity and belonging",
+      "Family therapy"
+    ],
+    firm: "Williams Counselling",
+    city: "Leeds",
+    country: "United Kingdom",
+    bio: "Counsellor working with second-generation young people and families.",
+    verificationStatus: "verified",
+    availability: "available",
+    email: "christiana.williams@example.com",
+    phone: "+44 113 496 1818",
+    regulator: "BACP",
+    registrationNumber: "BACP-391204",
+    yearsExperience: 6,
+    languages: [
+      "English",
+      "Krio"
+    ],
+    standardFee: 70,
+    platformFee: 50,
+    feeUnit: "per session"
   },
 ];
 
@@ -285,14 +728,26 @@ export const seedReferrals = [
     memberId: "mem_1",
     category: "Immigration Lawyer",
     country: "United Kingdom",
+    city: "London",
+    urgency: "routine",
+    hardship: false,
     description: "Need advice on renewing indefinite leave to remain documentation.",
     status: "Matched",
     submittedAt: "2026-09-05T09:00:00.000Z",
+    sentTo: 3,
+    offers: [
+      { professionalId: "pro_1", at: "2026-09-06T10:00:00.000Z", price: 180, proBono: false, note: "Happy to review your documents in a 1-hour consultation.", status: "chosen" },
+      { professionalId: "pro_9", at: "2026-09-06T15:30:00.000Z", price: 140, proBono: false, note: "I can see you this week.", status: "not chosen" },
+    ],
+    declinedBy: [],
     matchedProfessionalId: "pro_1",
+    matchedAt: "2026-09-08T09:00:00.000Z",
+    professionalContact: { fullName: "Barrister Ibrahim Koroma", firm: "Koroma & Associates", email: "ibrahim.koroma@example.com", phone: "+44 20 7946 0101", city: "London" },
+    payment: { status: "Paid", amount: 180, currency: "GBP", method: "card", methodName: "Visa / Mastercard", receiptNo: "RCT-2026-118204", paidAt: "2026-09-08T09:00:00.000Z", serviceFeePercent: 20, serviceFee: 36, payout: 144 },
     timeline: [
-      { status: "Submitted", at: "2026-09-05T09:00:00.000Z", note: "Request received." },
-      { status: "Caseworker Review", at: "2026-09-06T09:00:00.000Z", note: "Reviewed by caseworker." },
-      { status: "Matched", at: "2026-09-08T09:00:00.000Z", note: "Matched to Barrister Ibrahim Koroma." },
+      { status: "Open", at: "2026-09-05T09:00:00.000Z", note: "Request sent confidentially to 3 verified immigration lawyers in London." },
+      { status: "Offers received", at: "2026-09-06T10:00:00.000Z", note: "Barrister Ibrahim Koroma accepted your request." },
+      { status: "Matched", at: "2026-09-08T09:00:00.000Z", note: "You chose Barrister Ibrahim Koroma. Contact details are now shared with both of you." },
     ],
   },
 ];

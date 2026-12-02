@@ -40,3 +40,10 @@ export function StaffRoute({ section, children }) {
   }
   return children;
 }
+
+export function ProfessionalRoute({ children }) {
+  const { currentProfessional, ready } = useApp();
+  if (!ready) return <Loading />;
+  if (!currentProfessional) return <Navigate to="/pro/login" replace />;
+  return children;
+}

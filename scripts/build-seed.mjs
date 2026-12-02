@@ -60,18 +60,27 @@ for (const t of TABLES) {
     const row = toRow(t, item);
     // Spread created_at so the app sees the records in their original order.
     const offset = t.order === "asc" ? items.length - i : i;
+    // Professionals and the sample referral are refreshed on re-run so existing
+    // databases pick up new profile fields; a professional's verification
+    // status as decided by staff is kept.
+    const conflict =
+      t.table === "professionals"
+        ? "on conflict (id) do update set data = excluded.data || jsonb_build_object('verificationStatus', public.professionals.data -> 'verificationStatus')"
+        : t.table === "referrals"
+        ? "on conflict (id) do update set data = excluded.data, member_id = excluded.member_id"
+        : "on conflict (id) do nothing";
     lines.push(
       `insert into public.${t.table} (id, data, member_id, created_at) values (${q(row.id)}, ${q(JSON.stringify(row.data))}::jsonb, ${
         row.member_id ? q(row.member_id) : "null"
-      }, now() - interval '${offset} seconds') on conflict (id) do nothing;`
+      }, now() - interval '${offset} seconds') ${conflict};`
     );
   });
   lines.push("");
 }
 
-lines.push("-- site settings");
+lines.push("-- site settings (new settings are added to an existing row; nothing already set is changed)");
 lines.push(
-  `insert into public.site_settings (id, data) values ('site', ${q(JSON.stringify(seedSiteSettings))}::jsonb) on conflict (id) do nothing;`
+  `insert into public.site_settings (id, data) values ('site', ${q(JSON.stringify(seedSiteSettings))}::jsonb) on conflict (id) do update set data = excluded.data || public.site_settings.data;`
 );
 lines.push("", "commit;", "");
 

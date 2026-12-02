@@ -47,6 +47,7 @@ export default function Footer() {
               <span className="font-semibold text-white">Account</span>
               <Link to="/login" className={item}>Log in</Link>
               <Link to="/register" className={item}>Register</Link>
+              <Link to="/pro/login" className={item}>For professionals</Link>
             </div>
           </div>
         </div>

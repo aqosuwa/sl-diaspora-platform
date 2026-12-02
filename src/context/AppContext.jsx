@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { backendEnabled, supabase, siteUrl } from "../lib/supabase";
-import { fetchIdentity, loadCollections, pushChanges, subscribe, applyChange } from "../lib/remote";
+import { fetchIdentity, loadCollections, pushChanges, subscribe, applyChange, referralRpc, fetchProfessionalReferrals } from "../lib/remote";
+import { matchingProfessionals, proBonoUsedFor, settingsFrom, feeSplit, referralError, categoryNoun } from "../lib/referrals";
 import { TABLES } from "../lib/tables";
 import {
   seedMembers,
@@ -55,6 +56,16 @@ function withMasterDefaults(st) {
   if (!out.auditLog) out.auditLog = [];
   if (!out.broadcasts) out.broadcasts = [];
   if (!out.youthPosts) out.youthPosts = seedYouthPosts;
+  // Bring saved professionals up to date with the fuller profiles (fees,
+  // regulator, languages), keeping decisions already made about them.
+  const savedPros = new Map((out.professionals || []).map((x) => [x.id, x]));
+  out.professionals = [
+    ...(out.professionals || []).map((x) => {
+      const seed = seedProfessionals.find((s) => s.id === x.id);
+      return seed && !x.platformFee ? { ...seed, verificationStatus: x.verificationStatus, availability: x.availability } : x;
+    }),
+    ...seedProfessionals.filter((s) => !savedPros.has(s.id)),
+  ];
   out.session = { staffId: null, ...out.session };
   return out;
 }
@@ -111,6 +122,7 @@ function sessionFor(identity) {
       : { memberId: null, isAdmin: identity.staffRole === "Master admin", staffId: identity.staffId };
   }
   if (identity?.memberId) return { memberId: identity.memberId, isAdmin: false, staffId: null };
+  if (identity?.professionalId) return { memberId: null, isAdmin: false, staffId: null, professionalId: identity.professionalId };
   return SIGNED_OUT;
 }
 
@@ -153,7 +165,9 @@ export function AppProvider({ children }) {
   const loadAll = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     const identity = data.session ? await fetchIdentity() : null;
-    const collections = await loadCollections(identity && (identity.memberId || identity.staffId) ? identity : null);
+    const signedIn = identity && (identity.memberId || identity.staffId || identity.professionalId);
+    const { _errors, ...collections } = await loadCollections(signedIn ? identity : null);
+    if (_errors?.length) setSyncError("Some information couldn't be loaded. Refresh the page to try again.");
     identityRef.current = identity;
     setState((prev) => {
       const next = {
@@ -165,7 +179,7 @@ export function AppProvider({ children }) {
       saved.current = pickSaved(next);
       return next;
     });
-    setWho(`${identity?.memberId || ""}|${identity?.staffId || ""}`);
+    setWho(`${identity?.memberId || ""}|${identity?.staffId || ""}|${identity?.professionalId || ""}`);
     setReady(true);
     return identity;
   }, []);
@@ -202,8 +216,8 @@ export function AppProvider({ children }) {
     const next = pickSaved(state);
     saved.current = next;
     const id = identityRef.current;
-    if (!id || !(id.memberId || id.staffId)) return;
-    pushChanges(prev, next, { memberId: id.memberId, isStaff: !!id.staffId }).catch((e) => {
+    if (!id || !(id.memberId || id.staffId || id.professionalId)) return;
+    pushChanges(prev, next, { memberId: id.memberId, isStaff: !!id.staffId, professionalId: id.professionalId }).catch((e) => {
       console.error(e);
       setSyncError(
         /cannot post in community chat/i.test(e?.message || "")
@@ -256,6 +270,16 @@ export function AppProvider({ children }) {
         };
       });
 
+    // Professionals see referrals through the database functions; reload their view.
+    const refreshPro = async () => {
+      if (!backendEnabled) return;
+      const list = await fetchProfessionalReferrals();
+      setState((prev) => {
+        if (saved.current) saved.current = { ...saved.current, referrals: list };
+        return { ...prev, referrals: list };
+      });
+    };
+
     const endSession = () => {
       setState((prev) => ({ ...prev, session: SIGNED_OUT }));
       if (backendEnabled) supabase.auth.signOut().catch(console.error);
@@ -271,6 +295,8 @@ export function AppProvider({ children }) {
         const wrongPlace =
           area === "member"
             ? !identity?.memberId
+            : area === "professional"
+            ? !identity?.professionalId
             : area === "commission"
             ? !(identity?.staffId && (identity.staffArea === "commission" || identity.staffRole === "Master admin"))
             : !(identity?.staffId && identity.staffArea !== "commission");
@@ -278,8 +304,10 @@ export function AppProvider({ children }) {
           await supabase.auth.signOut();
           await loadRef.current();
           const msg =
-            area === "member"
-              ? "This is a staff account. Please use the staff sign-in page."
+            area === "professional"
+              ? "This isn't a professional account. Members log in on the member page."
+              : area === "member"
+              ? "This isn't a member account. Staff and professionals have their own sign-in pages."
               : area === "commission"
               ? "This account isn't a Commission staff account."
               : "This account isn't a master console account. Commission staff sign in at the Commission desk.";
@@ -317,6 +345,22 @@ export function AppProvider({ children }) {
         if (error) return { error: friendlyAuthError(error) };
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
           return { error: "An account with this email already exists. Try logging in instead." };
+        if (data.session) {
+          await loadRef.current();
+          return { signedIn: true };
+        }
+        return { needsConfirmation: true };
+      },
+      async signUpProfessional(form, password) {
+        const { email, ...profile } = form;
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: siteUrl(), data: { kind: "professional", ...profile } },
+        });
+        if (error) return { error: friendlyAuthError(error) };
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+          return { error: "An account with this email already exists. Sign in instead." };
         if (data.session) {
           await loadRef.current();
           return { signedIn: true };
@@ -429,6 +473,31 @@ export function AppProvider({ children }) {
       logoutStaff() {
         endSession();
       },
+      // Local mode: professionals sign in by email.
+      loginProfessional(email) {
+        let found = null;
+        setState((prev) => {
+          found = (prev.professionals || []).find((x) => (x.email || "").toLowerCase() === email.trim().toLowerCase());
+          if (!found) return prev;
+          return { ...prev, session: { memberId: null, isAdmin: false, staffId: null, professionalId: found.id } };
+        });
+        return found;
+      },
+      registerProfessional(form) {
+        const id = makeId("pro");
+        // eslint-disable-next-line no-unused-vars
+        const { password, ...profile } = form;
+        const pro = { id, ...profile, availability: "available", verificationStatus: "pending", joinedAt: new Date().toISOString() };
+        setState((prev) => ({
+          ...prev,
+          professionals: [...(prev.professionals || []), pro],
+          session: { memberId: null, isAdmin: false, staffId: null, professionalId: id },
+        }));
+        return pro;
+      },
+      updateProfessionalProfile(proId, patch) {
+        update("professionals", (list) => list.map((x) => (x.id === proId ? { ...x, ...patch } : x)));
+      },
 
       // ---------- consular ----------
       submitConsularCase(memberId, { type, notes, details, payment, documents }) {
@@ -523,22 +592,40 @@ export function AppProvider({ children }) {
       },
 
       // ---------- referrals ----------
-      submitReferral(memberId, { category, country, description }) {
-        const referral = {
-          id: makeId("ref"),
-          memberId,
-          category,
-          country,
-          description,
-          status: "Submitted",
-          submittedAt: new Date().toISOString(),
-          matchedProfessionalId: null,
-          timeline: [
-            { status: "Submitted", at: new Date().toISOString(), note: "Request received — visible only to caseworkers." },
-          ],
-        };
-        update("referrals", (list) => [referral, ...list]);
-        return referral;
+      submitReferral(memberId, { category, country, city, urgency, hardship, description }) {
+        const id = makeId("ref");
+        const now = new Date().toISOString();
+        setState((prev) => {
+          const sentTo = matchingProfessionals(prev.professionals, { category, country, city }).length;
+          const where = city || country;
+          const referral = {
+            id,
+            memberId,
+            category,
+            country,
+            city: city || "",
+            urgency: urgency || "routine",
+            hardship: !!hardship,
+            description,
+            status: "Open",
+            submittedAt: now,
+            sentTo,
+            offers: [],
+            declinedBy: [],
+            matchedProfessionalId: null,
+            timeline: [
+              {
+                status: "Open",
+                at: now,
+                note: sentTo
+                  ? `Sent confidentially to ${sentTo} verified ${categoryNoun(category, sentTo)} in ${where}. They see your request without your name.`
+                  : "Request received. A caseworker will find a professional for you.",
+              },
+            ],
+          };
+          return { ...prev, referrals: [referral, ...prev.referrals] };
+        });
+        return { id };
       },
       withdrawReferral(id) {
         update("referrals", (list) =>
@@ -552,6 +639,168 @@ export function AppProvider({ children }) {
               : r
           )
         );
+      },
+
+      // ---------- referral marketplace ----------
+      // In backend mode these run inside the database (see referralRpc); in
+      // local mode the same rules are applied here.
+      refreshProfessionalReferrals: refreshPro,
+      async offerReferral(referralId, proId, { price, proBono, note }) {
+        if (backendEnabled) {
+          try {
+            await referralRpc.offer(referralId, Number(price) || 0, proBono, note);
+            await refreshPro();
+            return { ok: true };
+          } catch (e) {
+            return { error: referralError(e) };
+          }
+        }
+        let error = null;
+        setState((prev) => {
+          const pro = prev.professionals.find((x) => x.id === proId);
+          const { proBonoPerYear } = settingsFrom(prev.siteSettings);
+          if (proBono && proBonoUsedFor(proId, prev.referrals) >= proBonoPerYear) {
+            error = referralError("PRO_BONO_LIMIT");
+            return prev;
+          }
+          if (!proBono && !(Number(price) > 0)) {
+            error = referralError("PRICE_REQUIRED");
+            return prev;
+          }
+          const at = new Date().toISOString();
+          const offer = {
+            professionalId: proId, at, price: proBono ? 0 : Number(price), proBono: !!proBono, note: note || "", status: "pending",
+            fullName: pro.fullName, firm: pro.firm, city: pro.city, yearsExperience: pro.yearsExperience,
+            regulator: pro.regulator, standardFee: pro.standardFee, feeUnit: pro.feeUnit,
+          };
+          return {
+            ...prev,
+            referrals: prev.referrals.map((r) =>
+              r.id !== referralId
+                ? r
+                : {
+                    ...r,
+                    status: "Offers received",
+                    offers: [...(r.offers || []).filter((o) => o.professionalId !== proId), offer],
+                    declinedBy: (r.declinedBy || []).filter((d) => d !== proId),
+                    timeline: [
+                      ...r.timeline,
+                      { status: "Offers received", at, note: `${pro.fullName} accepted your request${proBono ? " and offered to help pro bono (free)." : ` for £${Number(price).toFixed(2)}.`}` },
+                    ],
+                  }
+            ),
+          };
+        });
+        return error ? { error } : { ok: true };
+      },
+      async declineReferral(referralId, proId) {
+        if (backendEnabled) {
+          try {
+            await referralRpc.decline(referralId);
+            await refreshPro();
+            return { ok: true };
+          } catch (e) {
+            return { error: referralError(e) };
+          }
+        }
+        update("referrals", (list) =>
+          list.map((r) => {
+            if (r.id !== referralId) return r;
+            const offers = (r.offers || []).filter((o) => o.professionalId !== proId);
+            return { ...r, offers, declinedBy: [...(r.declinedBy || []), proId], status: offers.length ? "Offers received" : "Open" };
+          })
+        );
+        return { ok: true };
+      },
+      async chooseOffer(referralId, proId, payment) {
+        if (backendEnabled) {
+          try {
+            const data = await referralRpc.choose(referralId, proId, payment);
+            setState((prev) => {
+              const referrals = prev.referrals.map((r) => (r.id === referralId ? data : r));
+              if (saved.current) saved.current = { ...saved.current, referrals };
+              return { ...prev, referrals };
+            });
+            return { ok: true };
+          } catch (e) {
+            return { error: referralError(e) };
+          }
+        }
+        let error = null;
+        setState((prev) => {
+          const r = prev.referrals.find((x) => x.id === referralId);
+          const offer = (r?.offers || []).find((o) => o.professionalId === proId && o.status === "pending");
+          const pro = prev.professionals.find((x) => x.id === proId);
+          const { feePercent, proBonoPerYear } = settingsFrom(prev.siteSettings);
+          if (!offer || !pro) {
+            error = referralError("OFFER_NOT_FOUND");
+            return prev;
+          }
+          if (offer.proBono && proBonoUsedFor(proId, prev.referrals) >= proBonoPerYear) {
+            error = referralError("PRO_BONO_LIMIT");
+            return prev;
+          }
+          if (!offer.proBono && (!payment || Number(payment.amount) !== Number(offer.price))) {
+            error = referralError("PAYMENT_REQUIRED");
+            return prev;
+          }
+          const at = new Date().toISOString();
+          const split = offer.proBono ? null : feeSplit(offer.price, feePercent);
+          return {
+            ...prev,
+            referrals: prev.referrals.map((x) =>
+              x.id !== referralId
+                ? x
+                : {
+                    ...x,
+                    status: "Matched",
+                    matchedProfessionalId: proId,
+                    matchedAt: at,
+                    proBono: !!offer.proBono,
+                    payment: offer.proBono ? null : { ...payment, serviceFeePercent: feePercent, serviceFee: split.fee, payout: split.payout },
+                    offers: x.offers.map((o) => ({ ...o, status: o.professionalId === proId ? "chosen" : "not chosen" })),
+                    professionalContact: { fullName: pro.fullName, firm: pro.firm, email: pro.email, phone: pro.phone, city: pro.city },
+                    timeline: [
+                      ...x.timeline,
+                      { status: "Matched", at, note: `You chose ${pro.fullName}${offer.proBono ? " (pro bono)" : ""}. Contact details are now shared with both of you.` },
+                    ],
+                  }
+            ),
+          };
+        });
+        return error ? { error } : { ok: true };
+      },
+      async completeReferral(referralId, byProfessional) {
+        if (backendEnabled) {
+          try {
+            const data = await referralRpc.complete(referralId);
+            if (byProfessional) await refreshPro();
+            else
+              setState((prev) => {
+                const referrals = prev.referrals.map((r) => (r.id === referralId ? data : r));
+                if (saved.current) saved.current = { ...saved.current, referrals };
+                return { ...prev, referrals };
+              });
+            return { ok: true };
+          } catch (e) {
+            return { error: referralError(e) };
+          }
+        }
+        update("referrals", (list) =>
+          list.map((r) =>
+            r.id === referralId
+              ? {
+                  ...r,
+                  status: "Completed",
+                  timeline: [
+                    ...r.timeline,
+                    { status: "Completed", at: new Date().toISOString(), note: byProfessional ? "Marked as completed by the professional." : "Marked as completed by you." },
+                  ],
+                }
+              : r
+          )
+        );
+        return { ok: true };
       },
 
       // ---------- jobs & businesses (member-facing submit) ----------
@@ -620,7 +869,7 @@ export function AppProvider({ children }) {
       },
 
       // ---------- admin: referrals ----------
-      matchReferral(referralId, professionalId) {
+      matchReferral(referralId, professionalId, proList = []) {
         update("referrals", (list) =>
           list.map((r) =>
             r.id === referralId
@@ -628,9 +877,16 @@ export function AppProvider({ children }) {
                   ...r,
                   status: "Matched",
                   matchedProfessionalId: professionalId,
+                  matchedAt: new Date().toISOString(),
+                  ...(() => {
+                    const pro = proList.find((x) => x.id === professionalId);
+                    return pro
+                      ? { professionalContact: { fullName: pro.fullName, firm: pro.firm, email: pro.email, phone: pro.phone, city: pro.city } }
+                      : {};
+                  })(),
                   timeline: [
                     ...r.timeline,
-                    { status: "Matched", at: new Date().toISOString(), note: "Matched to a verified professional." },
+                    { status: "Matched", at: new Date().toISOString(), note: "Matched to a verified professional by a caseworker." },
                   ],
                 }
               : r
@@ -671,10 +927,18 @@ export function AppProvider({ children }) {
 
 
       // ---------- community chat (members) ----------
-      postChatMessage(memberId, room, text) {
+      postChatMessage(memberId, room, text, { attachments, mustSee } = {}) {
         const clean = (text || "").trim();
-        if (!clean) return null;
-        const msg = { id: makeId("cm"), room, memberId, text: clean, at: new Date().toISOString() };
+        if (!clean && !attachments?.length) return null;
+        const msg = {
+          id: makeId("cm"),
+          room,
+          memberId,
+          text: clean,
+          at: new Date().toISOString(),
+          ...(attachments?.length ? { attachments } : {}),
+          ...(mustSee ? { pinRequest: "pending", pinRequestedAt: new Date().toISOString() } : {}),
+        };
         setState((prev) => {
           const me = prev.members.find((m) => m.id === memberId);
           if (!me || me.chatMuted || me.status === "suspended" || me.status === "removed") return prev;
@@ -685,6 +949,33 @@ export function AppProvider({ children }) {
           return { ...prev, chatMessages: [...(prev.chatMessages || []), m2] };
         });
         return msg;
+      },
+      // The author asks staff to make their message a must-see.
+      requestMustSee(messageId) {
+        update("chatMessages", (list) =>
+          list.map((m) => (m.id === messageId && !m.pinned && m.pinRequest !== "pending" ? { ...m, pinRequest: "pending", pinRequestedAt: new Date().toISOString() } : m))
+        );
+      },
+      // Staff: approve / reject a must-see request, or pin / unpin directly.
+      setMustSee(messageId, decision) {
+        mutate(
+          (p) => ({
+            ...p,
+            chatMessages: p.chatMessages.map((m) => {
+              if (m.id !== messageId) return m;
+              const at = new Date().toISOString();
+              if (decision === "approve" || decision === "pin") return { ...m, pinned: true, pinnedAt: at, pinRequest: "approved" };
+              if (decision === "reject") return { ...m, pinned: false, pinRequest: "rejected" };
+              return { ...m, pinned: false, pinRequest: m.pinRequest === "approved" ? "unpinned" : m.pinRequest };
+            }),
+          }),
+          (p) => {
+            const m = p.chatMessages.find((x) => x.id === messageId);
+            const who = p.members.find((x) => x.id === m?.memberId)?.fullName || "a member";
+            const verb = { approve: "Approved a must-see message from", pin: "Pinned a must-see message from", reject: "Declined a must-see request from", unpin: "Unpinned a must-see message from" }[decision];
+            return `${verb} ${who}`;
+          }
+        );
       },
       reportChatMessage(messageId, byMemberId, reason) {
         update("chatMessages", (list) =>
@@ -904,6 +1195,9 @@ export function AppProvider({ children }) {
     ? (state.staff || []).find((s) => s.id === state.session.commissionId && s.active) || null
     : null;
   const can = (section) => !!currentStaff && (ROLES[currentStaff.role] || []).includes(section);
+  const currentProfessional = state.session.professionalId
+    ? (state.professionals || []).find((x) => x.id === state.session.professionalId) || null
+    : null;
 
   const value = {
     state,
@@ -911,6 +1205,7 @@ export function AppProvider({ children }) {
     currentMember,
     currentStaff,
     commissionStaff,
+    currentProfessional,
     can,
     backendEnabled: remote,
     ready,
