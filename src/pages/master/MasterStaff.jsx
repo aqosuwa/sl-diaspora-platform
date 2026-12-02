@@ -6,12 +6,87 @@ import { Field, Input, Select } from "../../components/FormField";
 import { ROLES, ROLE_NAMES, COMMISSION_ROLES, areaOfRole, SECTIONS } from "../../data/master";
 import { PageHead, Tag, Confirm, smallBtn, dangerBtn, solidBtn } from "./ui";
 
+// The invitation a master admin sends to new staff from their own email or phone.
+function invitationFor(staff, inviter, backendEnabled) {
+  const area = staff.area || areaOfRole(staff.role);
+  const link = `${window.location.origin}${window.location.pathname}#/${area === "commission" ? "admin" : "master"}/login`;
+  const first = staff.name.split(" ")[0];
+  const steps = backendEnabled
+    ? [
+        `1. Open ${link}`,
+        `2. Click "First time? Set your password".`,
+        `3. Enter this email address: ${staff.email}`,
+        "4. Choose a password (at least 8 characters).",
+        '5. Confirm your email with the link sent from "Supabase Auth" (check your spam folder if you can\'t see it).',
+        "6. Go back to the same page and sign in with your email and password.",
+      ]
+    : [`1. Open ${link}`, `2. Sign in with this email address: ${staff.email}`];
+  const subject = "You've been added to Diaspora Connect";
+  const body = [
+    `Hi ${first},`,
+    "",
+    `I've added you to Diaspora Connect, the Sierra Leone High Commission UK's online platform, as ${staff.role}.`,
+    "",
+    "To set up your account:",
+    ...steps,
+    "",
+    "If you have any questions, reply to this message.",
+    "",
+    inviter?.name || "Diaspora Connect",
+  ].join("\n");
+  return { subject, body, link };
+}
+
+function InviteModal({ staff, onClose }) {
+  const { currentStaff, backendEnabled } = useApp();
+  const [copied, setCopied] = useState(false);
+  if (!staff) return null;
+  const { subject, body } = invitationFor(staff, currentStaff, backendEnabled);
+  const mailto = `mailto:${encodeURIComponent(staff.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(body)}`;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(`${subject}\n\n${body}`);
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = `${subject}\n\n${body}`;
+      document.body.appendChild(t);
+      t.select();
+      document.execCommand("copy");
+      t.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }
+
+  return (
+    <Modal open onClose={onClose} title={`Invite ${staff.name.split(" ")[0]}`} wide>
+      <p className="text-sm text-charcoal">
+        Send {staff.name} these steps so they can set up their account. It comes from you, so they know it's genuine.
+      </p>
+      <div className="mt-4 rounded-2xl bg-cream p-4 text-sm">
+        <p className="font-semibold text-charcoal">{subject}</p>
+        <p className="mt-0.5 text-xs text-muted">To: {staff.email}</p>
+        <pre className="mt-3 whitespace-pre-wrap break-words font-sans text-[13px] leading-relaxed text-charcoal">{body}</pre>
+      </div>
+      <div className="mt-5 grid gap-2 sm:grid-cols-3">
+        <a href={mailto} className="btn-primary !w-full">Open in my email app</a>
+        <button type="button" onClick={copy} className="btn-secondary !w-full">{copied ? "Copied ✓" : "Copy invitation"}</button>
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn-secondary !w-full">Share on WhatsApp</a>
+      </div>
+      <p className="mt-3 text-xs text-muted">You can send it again any time with the Invite button next to their name.</p>
+    </Modal>
+  );
+}
+
 export default function MasterStaff() {
   const { state, actions, currentStaff } = useApp();
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", role: "Moderator" });
   const [error, setError] = useState("");
   const [del, setDel] = useState(null);
+  const [inviting, setInviting] = useState(null);
 
   const masters = state.staff.filter((s) => s.role === "Master admin" && s.active).length;
 
@@ -25,10 +100,11 @@ export default function MasterStaff() {
       setError("A staff account already uses that email.");
       return;
     }
-    actions.addStaff({ name: form.name.trim(), email: form.email.trim(), role: form.role });
+    const created = actions.addStaff({ name: form.name.trim(), email: form.email.trim(), role: form.role });
     setForm({ name: "", email: "", role: "Moderator" });
     setError("");
     setAdding(false);
+    setInviting(created);
   }
 
   const lastMaster = (s) => s.role === "Master admin" && s.active && masters <= 1;
@@ -59,6 +135,9 @@ export default function MasterStaff() {
                   <Select id={`role-${s.id}`} value={s.role} disabled={lastMaster(s)} onChange={(e) => actions.updateStaff(s.id, { role: e.target.value })} className="!w-auto !py-1.5 !text-xs">
                     {(area === "master" ? ROLE_NAMES : COMMISSION_ROLES).map((r) => <option key={r}>{r}</option>)}
                   </Select>
+                  {s.id !== currentStaff.id && s.active && (
+                    <button className={smallBtn} onClick={() => setInviting(s)}>Invite</button>
+                  )}
                   {s.id !== currentStaff.id && !lastMaster(s) && (
                     <>
                       <button className={s.active ? smallBtn : solidBtn} onClick={() => actions.updateStaff(s.id, { active: !s.active })}>
@@ -121,6 +200,7 @@ export default function MasterStaff() {
         danger
         onConfirm={() => { actions.removeStaff(del); setDel(null); }}
       />
+      <InviteModal staff={inviting} onClose={() => setInviting(null)} />
     </div>
   );
 }
