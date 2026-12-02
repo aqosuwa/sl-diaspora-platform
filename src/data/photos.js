@@ -8,7 +8,7 @@ export const PHOTOS = {
   building: { src: `${base}images/freetown-building.jpg`, alt: "A white colonial-era building with a red roof in Freetown", by: "Bunting Kargbo" },
   market: { src: `${base}images/freetown-market.jpg`, alt: "A busy street market in Freetown", by: "Abdulai Sayni" },
   aerial: { src: `${base}images/aerial-beach.jpg`, alt: "Aerial view of a white sand beach and turquoise sea", by: "radwan skeiky" },
-  community: { src: `${base}images/community-carnival.jpg`, alt: "A father carrying his daughter on his shoulders at Notting Hill Carnival, London", by: "Glodi Miessi", pos: "center 20%" },
+  community: { src: `${base}images/community-friends.jpg`, alt: "Four friends laughing together in front of a colourful mural", by: "Christian Agbede", pos: "center 30%" },
   events: { src: `${base}images/events-carnival.jpg`, alt: "A crowd enjoying Notting Hill Carnival in London", by: "Glodi Miessi" },
   youth: { src: `${base}images/youth-london.jpg`, alt: "A young man with a camera on Oxford Street, London", by: "Collins Lesulie", pos: "center 22%" },
 };
