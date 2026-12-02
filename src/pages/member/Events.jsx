@@ -3,6 +3,7 @@ import { useApp } from "../../context/AppContext";
 import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
 import PageHeader from "../../components/PageHeader";
+import { FlyerThumb, FlyerLink } from "../../components/EventFlyer";
 
 const FILTERS = ["All", "United Kingdom", "Sierra Leone"];
 
@@ -60,7 +61,7 @@ export default function Events() {
                       {new Date(e.date).getDate()}
                     </span>
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-serif text-base font-semibold text-charcoal">{e.title}</h3>
                       <span
@@ -77,7 +78,13 @@ export default function Events() {
                       {e.city} · {e.category}
                     </p>
                     <p className="mt-1 text-sm text-charcoal/80">{e.description}</p>
+                    {e.flyer && (
+                      <div className="mt-3 sm:hidden">
+                        <FlyerLink flyer={e.flyer} title={e.title} />
+                      </div>
+                    )}
                   </div>
+                  {e.flyer && <FlyerThumb flyer={e.flyer} title={e.title} className="hidden h-32 w-24 sm:block" />}
                 </Card>
               ))
             )}

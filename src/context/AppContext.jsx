@@ -1170,6 +1170,9 @@ export function AppProvider({ children }) {
         update("events", (list) => [evt, ...list]);
         return evt;
       },
+      updateEvent(id, patch) {
+        update("events", (list) => list.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+      },
       deleteEvent(id) {
         update("events", (list) => list.filter((e) => e.id !== id));
       },

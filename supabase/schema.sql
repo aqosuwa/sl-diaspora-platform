@@ -927,6 +927,25 @@ create policy "own or staff delete photo" on storage.objects for delete to authe
   using (bucket_id = 'avatars' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_staff()));
 
 -- ---------------------------------------------------------------------------
+-- Event flyers: public like the events themselves; only staff add or remove them
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('event-flyers', 'event-flyers', true, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "staff upload flyers" on storage.objects;
+drop policy if exists "anyone sees flyers" on storage.objects;
+drop policy if exists "staff delete flyers" on storage.objects;
+
+create policy "staff upload flyers" on storage.objects for insert to authenticated
+  with check (bucket_id = 'event-flyers' and public.is_staff());
+create policy "anyone sees flyers" on storage.objects for select to anon, authenticated
+  using (bucket_id = 'event-flyers');
+create policy "staff delete flyers" on storage.objects for delete to authenticated
+  using (bucket_id = 'event-flyers' and public.is_staff());
+
+-- ---------------------------------------------------------------------------
 -- API access
 -- ---------------------------------------------------------------------------
 -- Let the website's keys reach the tables and functions. What each person can

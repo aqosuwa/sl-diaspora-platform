@@ -389,3 +389,21 @@ export function signedAvatarUrl(path) {
   avatarCache.set(path, promise);
   return promise;
 }
+
+// ---------- event flyers ----------
+
+const FLYER_BUCKET = "event-flyers";
+
+export async function uploadFlyer(eventId, dataUrl, type, name) {
+  const ext = type === "application/pdf" ? "pdf" : "jpg";
+  const path = `${eventId}/${Date.now().toString(36)}.${ext}`;
+  const body = await dataUrlToBlob(dataUrl);
+  const { error } = await supabase.storage.from(FLYER_BUCKET).upload(path, body, { contentType: type });
+  if (error) throw error;
+  return { path, type, name };
+}
+
+export async function removeFlyer(path) {
+  if (!path) return;
+  await supabase.storage.from(FLYER_BUCKET).remove([path]).catch(() => {});
+}

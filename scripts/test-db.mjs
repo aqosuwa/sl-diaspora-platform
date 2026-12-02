@@ -297,6 +297,18 @@ await as(hawa, async () => {
   ok((await q("select data->>'pinned' p from chat_messages where id='cm_pin'"))[0].p === "true", "staff approve a must-see");
 });
 
+// ---------------- Event flyers ----------------
+await as(hawa, async () => {
+  ok(!(await fails(`insert into storage.objects (bucket_id, name) values ('event-flyers', 'evt_1/flyer.jpg')`)), "staff can upload an event flyer");
+});
+await as(newbie, async () => {
+  ok(await fails(`insert into storage.objects (bucket_id, name) values ('event-flyers', 'evt_1/fake.jpg')`), "members can't upload event flyers");
+  ok((await q("delete from storage.objects where bucket_id='event-flyers' returning id")).length === 0, "members can't delete event flyers");
+});
+await as(null, async () => {
+  ok((await q("select id from storage.objects where bucket_id='event-flyers'")).length === 1, "anyone can see event flyers");
+}, "anon");
+
 // Suspended member cannot post
 await db.query(`update members set data = data || '{"status":"suspended"}' where id='mem_1'`);
 await as(aminata, async () => {

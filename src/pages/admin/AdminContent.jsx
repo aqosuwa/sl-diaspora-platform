@@ -6,6 +6,9 @@ import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
 import Modal from "../../components/Modal";
 import { Field, Input, Select, Textarea } from "../../components/FormField";
+import { FlyerPicker, FlyerThumb } from "../../components/EventFlyer";
+import { saveFlyer, deleteFlyer } from "../../lib/flyer";
+import { makeId } from "../../lib/id";
 
 const EVENT_CATEGORIES = ["Cultural", "Business", "Youth", "Community"];
 
@@ -16,6 +19,7 @@ const emptyEvent = {
   city: citiesFor(COUNTRIES[0])[0],
   category: EVENT_CATEGORIES[0],
   description: "",
+  flyer: null,
 };
 const emptyNews = { title: "", excerpt: "" };
 
@@ -25,13 +29,49 @@ export default function AdminContent() {
   const [newsOpen, setNewsOpen] = useState(false);
   const [eventForm, setEventForm] = useState(emptyEvent);
   const [newsForm, setNewsForm] = useState(emptyNews);
+  const [saving, setSaving] = useState(false);
+  const [eventError, setEventError] = useState("");
+  const [flyerBusy, setFlyerBusy] = useState(null); // event id whose flyer is being saved
 
-  function handleEventSubmit(e) {
+  async function handleEventSubmit(e) {
     e.preventDefault();
-    if (!eventForm.title || !eventForm.date) return;
-    actions.publishEvent(eventForm);
-    setEventForm(emptyEvent);
-    setEventOpen(false);
+    setEventError("");
+    if (!eventForm.title || !eventForm.date) return setEventError("Add a title and a date.");
+    const id = makeId("evt");
+    setSaving(true);
+    try {
+      const flyer = eventForm.flyer ? await saveFlyer(id, eventForm.flyer) : null;
+      const { flyer: _draft, ...rest } = eventForm; // eslint-disable-line no-unused-vars
+      actions.publishEvent({ ...rest, id, ...(flyer ? { flyer } : {}) });
+      setEventForm(emptyEvent);
+      setEventOpen(false);
+    } catch {
+      setEventError("The flyer couldn't be uploaded. Check your connection and try again, or publish without it.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function changeFlyer(evt, prepared) {
+    setFlyerBusy(evt.id);
+    try {
+      if (prepared) {
+        const flyer = await saveFlyer(evt.id, prepared);
+        actions.updateEvent(evt.id, { flyer });
+      } else {
+        actions.updateEvent(evt.id, { flyer: null });
+      }
+      await deleteFlyer(evt.flyer);
+    } catch {
+      alert("The flyer couldn't be saved. Please try again.");
+    } finally {
+      setFlyerBusy(null);
+    }
+  }
+
+  function removeEvent(evt) {
+    actions.deleteEvent(evt.id);
+    deleteFlyer(evt.flyer);
   }
 
   function handleNewsSubmit(e) {
@@ -63,18 +103,21 @@ export default function AdminContent() {
             ) : (
               state.events.map((e) => (
                 <Card key={e.id} className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="font-medium text-charcoal">{e.title}</div>
-                    <div className="text-xs text-muted">
-                      {new Date(e.date).toLocaleDateString("en-GB")} · {e.city}, {e.country} · {e.category}
+                  <div className="flex min-w-0 items-center gap-3">
+                    {e.flyer && <FlyerThumb flyer={e.flyer} title={e.title} className="h-14 w-10" />}
+                    <div className="min-w-0">
+                      <div className="font-medium text-charcoal">{e.title}</div>
+                      <div className="text-xs text-muted">
+                        {new Date(e.date).toLocaleDateString("en-GB")} · {e.city}, {e.country} · {e.category}
+                      </div>
                     </div>
                   </div>
-                  <button
-                    onClick={() => actions.deleteEvent(e.id)}
-                    className="text-xs font-medium text-red-600 hover:underline"
-                  >
-                    Remove
-                  </button>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <FlyerPicker compact value={e.flyer} busy={flyerBusy === e.id} onChange={(prepared) => changeFlyer(e, prepared)} />
+                    <button onClick={() => removeEvent(e)} className="text-xs font-medium text-red-600 hover:underline">
+                      Remove event
+                    </button>
+                  </div>
                 </Card>
               ))
             )}
@@ -185,8 +228,13 @@ export default function AdminContent() {
           <Field label="Description">
             <Textarea rows={3} value={eventForm.description} onChange={(e) => setEventForm((f) => ({ ...f, description: e.target.value }))} />
           </Field>
-          <button type="submit" className="w-full rounded-lg bg-green px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-dark">
-            Publish Event
+          <div>
+            <span className="mb-1.5 block text-[13px] font-medium text-charcoal">Flyer</span>
+            <FlyerPicker value={eventForm.flyer} onChange={(flyer) => setEventForm((f) => ({ ...f, flyer }))} />
+          </div>
+          {eventError && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{eventError}</p>}
+          <button type="submit" disabled={saving} className="w-full rounded-lg bg-green px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-dark disabled:opacity-60">
+            {saving ? "Publishing…" : "Publish Event"}
           </button>
         </form>
       </Modal>
