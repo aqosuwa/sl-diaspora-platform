@@ -5,6 +5,7 @@ import PageHeader from "../../components/PageHeader";
 import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
 import ProfessionalCard from "../../components/ProfessionalCard";
+import PhotoPicker from "../../components/PhotoPicker";
 import { Field, Input, Select, Textarea } from "../../components/FormField";
 import { settingsFrom, feeSplit } from "../../lib/referrals";
 
@@ -91,6 +92,10 @@ export default function ProProfile() {
           </Card>
         </form>
         <div className="space-y-4 lg:col-span-2">
+          <Card>
+            <PhotoPicker id={pro.id} name={pro.fullName} photo={pro.photo} onChange={(photo) => actions.updateProfessionalProfile(pro.id, { photo })} />
+            <p className="mt-3 text-center text-xs text-muted">A clear head-and-shoulders photo helps members choose you.</p>
+          </Card>
           <Card>
             <p className="text-sm font-semibold text-charcoal">Checked by the High Commission</p>
             <dl className="mt-3 divide-y divide-dashed divide-green-dark/10 text-sm">

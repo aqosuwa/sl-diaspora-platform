@@ -1,9 +1,17 @@
 import Icon from "./Icon";
+import { PHOTOS } from "../data/photos";
 
 // Dark green banner at the top of each member page, matching the dashboard.
-export default function PageHeader({ icon, eyebrow, title, sub, action, actions, children }) {
+export default function PageHeader({ icon, eyebrow, title, sub, action, actions, children, photo }) {
+  const pic = photo && PHOTOS[photo];
   return (
     <div className="night rounded-[1.6rem] px-5 py-6 text-white sm:px-8 sm:py-8">
+      {pic && (
+        <>
+          <img src={pic.src} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-luminosity" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#06301f] via-[#06301f]/80 to-[#06301f]/20" aria-hidden="true" />
+        </>
+      )}
       <div
         className="glow-ring pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full opacity-50 sm:opacity-80"
         aria-hidden="true"

@@ -4,7 +4,7 @@ import StatusPill from "../../components/StatusPill";
 import Icon from "../../components/Icon";
 import { audienceMatches } from "../../data/master";
 import { gbp } from "../../data/payments";
-import StatCard, { RouteArt } from "../../components/StatCard";
+import StatCard, { RouteArt, PassportArt, ShieldArt } from "../../components/StatCard";
 
 const ACTIVE = ["Submitted", "Under Review", "Processing"];
 const card = "rounded-[1.4rem] bg-white p-5 shadow-[0_1px_2px_rgba(6,48,31,.04)] sm:p-6";
@@ -115,10 +115,14 @@ export default function Dashboard() {
           <p className="text-[13px] font-medium text-muted">
             {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
           </p>
-          <h1 className="mt-1 text-[1.9rem] leading-tight text-charcoal sm:text-[2.2rem]">Welcome back, {firstName}</h1>
+          <h1 className="mt-0.5 text-[1.6rem] leading-tight text-charcoal sm:text-[1.85rem]">Welcome back, {firstName}</h1>
           <p className="mt-1 text-sm text-muted">
             {currentMember.city} · Member since{" "}
             {new Date(currentMember.joinedAt).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}
+            {" · "}
+            <Link to="/jobs" className="font-medium text-green hover:underline">
+              {myJobApplications.length} job application{myJobApplications.length === 1 ? "" : "s"}
+            </Link>
           </p>
         </div>
         <StatusPill status={currentMember.verificationStatus} />
@@ -152,14 +156,13 @@ export default function Dashboard() {
       )}
 
       {/* Stat cards */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard to="/consular" tone="gold" label="Consular cases" value={myCases.length} hint={myCases.length ? `${activeCases} in progress` : "Start your first application"} icon="passport" />
-        <StatCard to="/referrals" tone="green" label="Confidential referrals" value={myReferrals.length} hint={myReferrals.length ? `${myReferrals.filter((r) => r.status === "Matched").length} matched` : "No referrals yet"} icon="shieldCheck" />
+      <div className="mt-5 grid gap-3 sm:grid-cols-3 sm:gap-4">
+        <StatCard to="/consular" tone="gold" label="Consular cases" value={myCases.length} hint={myCases.length ? `${activeCases} in progress` : "Start your first application"} art={<PassportArt />} />
+        <StatCard to="/referrals" tone="green" label="Referrals" value={myReferrals.length} hint={myReferrals.length ? `${myReferrals.filter((r) => ["Matched", "Completed"].includes(r.status)).length} matched` : "Find a professional"} art={<ShieldArt />} />
         <StatCard to="/events" tone="night" label="Upcoming events" value={upcoming.length} hint="UK and Sierra Leone" art={<RouteArt />} />
-        <StatCard to="/jobs" tone="white" label="Job applications" value={myJobApplications.length} hint="View the Jobs Board" icon="briefcase" />
       </div>
 
-      {/* Applications + setup */}
+      {/* Applications and events, like the reference's table + statistics row */}
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <div className={`${card} xl:col-span-2`}>
           <CardHead title="My applications" sub="Consular cases and their latest status" to="/consular" linkLabel="View all" />
@@ -217,45 +220,6 @@ export default function Dashboard() {
         </div>
 
         <div className={card}>
-          <CardHead title="Account setup" sub={`${doneCount} of ${setup.length} done`} />
-          <div className="mt-4 flex flex-col items-stretch gap-5 sm:flex-row sm:items-center xl:flex-col xl:items-stretch">
-            <div className="relative mx-auto h-36 w-36 flex-shrink-0">
-              <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" aria-hidden="true">
-                <circle cx="70" cy="70" r={R} fill="none" stroke="#eef3f0" strokeWidth="16" />
-                {setup.map((s, i) =>
-                  s.done ? (
-                    <circle
-                      key={s.label}
-                      cx="70" cy="70" r={R} fill="none" stroke={s.colour} strokeWidth="16"
-                      strokeDasharray={`${seg - 3} ${C - seg + 3}`}
-                      strokeDashoffset={-i * seg}
-                    />
-                  ) : null
-                )}
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-display text-2xl font-semibold tracking-tight text-charcoal">{Math.round((doneCount / setup.length) * 100)}%</span>
-                <span className="text-[10px] text-muted">complete</span>
-              </div>
-            </div>
-            <ul className="min-w-0 flex-1 space-y-1">
-              {setup.map((s) => (
-                <li key={s.label}>
-                  <Link to={s.to} className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[13px] transition hover:bg-cream">
-                    <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ background: s.done ? s.colour : "#dfe7e2" }} />
-                    <span className={`flex-1 ${s.done ? "text-charcoal" : "text-muted"}`}>{s.label}</span>
-                    {s.done ? <Icon name="check" size={14} className="text-green" strokeWidth={2.2} /> : <Icon name="arrowRight" size={13} className="text-muted" />}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      {/* Charts */}
-      <div className="mt-4 grid gap-4 xl:grid-cols-5">
-        <div className={`${card} xl:col-span-2`}>
           <CardHead title="Events ahead" sub="Next six months" to="/events" linkLabel="Events" />
           <div className="mt-5 flex h-40 gap-2">
             <div className="flex flex-col justify-between pb-6 text-[10px] text-muted">
@@ -296,7 +260,46 @@ export default function Dashboard() {
           )}
         </div>
 
-        <div className={`${card} xl:col-span-3`}>
+      </div>
+
+      {/* Account setup and community activity, like the reference's donut + line chart row */}
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <div className={card}>
+          <CardHead title="Account setup" sub={`${doneCount} of ${setup.length} done`} />
+          <div className="mt-4 flex flex-col items-stretch gap-5 sm:flex-row sm:items-center xl:flex-col xl:items-stretch">
+            <div className="relative mx-auto h-36 w-36 flex-shrink-0">
+              <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" aria-hidden="true">
+                <circle cx="70" cy="70" r={R} fill="none" stroke="#eef3f0" strokeWidth="16" />
+                {setup.map((s, i) =>
+                  s.done ? (
+                    <circle
+                      key={s.label}
+                      cx="70" cy="70" r={R} fill="none" stroke={s.colour} strokeWidth="16"
+                      strokeDasharray={`${seg - 3} ${C - seg + 3}`}
+                      strokeDashoffset={-i * seg}
+                    />
+                  ) : null
+                )}
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-display text-2xl font-semibold tracking-tight text-charcoal">{Math.round((doneCount / setup.length) * 100)}%</span>
+                <span className="text-[10px] text-muted">complete</span>
+              </div>
+            </div>
+            <ul className="min-w-0 flex-1 space-y-1">
+              {setup.map((s) => (
+                <li key={s.label}>
+                  <Link to={s.to} className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[13px] transition hover:bg-cream">
+                    <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ background: s.done ? s.colour : "#dfe7e2" }} />
+                    <span className={`flex-1 ${s.done ? "text-charcoal" : "text-muted"}`}>{s.label}</span>
+                    {s.done ? <Icon name="check" size={14} className="text-green" strokeWidth={2.2} /> : <Icon name="arrowRight" size={13} className="text-muted" />}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className={`${card} xl:col-span-2`}>
           <CardHead title="Community this week" sub="Messages in the group chats, last 7 days" to="/community" linkLabel="Open chat" />
           <div className="relative mt-4">
             <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full overflow-visible" role="img" aria-label={`Community messages per day: ${perDay.join(", ")}`}>

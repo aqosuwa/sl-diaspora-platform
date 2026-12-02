@@ -122,7 +122,7 @@ function OfferCard({ offer, referral, onChoose }) {
   return (
     <div className={`rounded-2xl p-4 ring-1 ${offer.status === "chosen" ? "bg-green-50 ring-green/20" : "bg-[#f7faf8] ring-green-dark/[0.06]"}`}>
       <div className="flex flex-wrap items-start gap-3">
-        <Avatar id={offer.professionalId} name={name} size={40} />
+        <Avatar id={offer.professionalId} name={name} photo={offer.photo || pro.photo} size={40} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-charcoal">{name}</p>
           <p className="text-xs text-muted">
@@ -299,7 +299,7 @@ export default function Referrals() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-      <PageHeader
+      <PageHeader photo="sunset"
         icon="shieldCheck"
         eyebrow="Confidential"
         title="Find a professional"

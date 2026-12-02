@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import Icon from "./Icon";
+import { Avatar } from "./ProfessionalCard";
 import { routeForQuery } from "../lib/search";
 
-const SHELL_BG = "bg-[#e7eeea]";
+const SHELL_BG = "bg-[#e3ece7]";
+// Colour of the big rounded panel; the active menu tab uses it to look cut out of the panel.
+const PANEL_BG = "bg-[#f7faf8]";
 
 /*
   The dark green sidebar layout shared by the member area, the Commission desk
@@ -30,9 +33,7 @@ function Sidebar({ nav, profile, footer, onLogout, label }) {
         {...(profile.to ? { to: profile.to } : {})}
         className={`mr-3 mt-4 flex flex-col items-center rounded-2xl px-2 py-2 text-center ${profile.to ? "transition hover:bg-white/5" : ""}`}
       >
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gold font-display text-xl font-semibold text-green-dark ring-4 ring-gold/25 ring-offset-2 ring-offset-green-dark">
-          {profile.initial}
-        </span>
+        <Avatar photo={profile.photo} text={profile.initial} size={56} bg="#e3b341" className="ring-4 ring-gold/25 ring-offset-2 ring-offset-green-dark" />
         <span className="mt-3 text-[13px] font-semibold uppercase tracking-[0.08em]">{profile.name}</span>
         <span className="mt-0.5 max-w-full truncate text-[11px] text-white/55">{profile.sub}</span>
         {profile.tag && (
@@ -50,7 +51,7 @@ function Sidebar({ nav, profile, footer, onLogout, label }) {
             end={n.end}
             className={({ isActive }) =>
               `relative flex items-center gap-3 rounded-l-2xl py-2 pl-4 pr-3 text-[12.5px] font-semibold uppercase tracking-[0.07em] transition ${
-                isActive ? `${SHELL_BG} text-green-dark` : "mr-3 rounded-r-2xl text-white/70 hover:bg-white/[0.06] hover:text-white"
+                isActive ? `cutout ${PANEL_BG} text-green-dark` : "mr-3 rounded-r-2xl text-white/70 hover:bg-white/[0.06] hover:text-white"
               }`
             }
           >
@@ -108,9 +109,12 @@ export default function AppShell({ nav, profile, footer, actions, bell, search =
   const totalBadges = nav.reduce((n, i) => n + (i.badge || 0), 0);
 
   return (
-    <div className={`min-h-screen ${SHELL_BG}`}>
+    <div className={`relative min-h-screen overflow-x-hidden ${SHELL_BG}`}>
+      {/* Desktop backdrop: a gold circle top-left and a soft curve bottom-right, behind the panel. */}
+      <div className="pointer-events-none fixed -left-36 -top-40 hidden h-[30rem] w-[30rem] rounded-full bg-gold lg:block" aria-hidden="true" />
+      <div className="pointer-events-none fixed -bottom-48 -right-40 hidden h-[34rem] w-[46rem] rotate-[-12deg] rounded-[50%] bg-[#cfe0d6] lg:block" aria-hidden="true" />
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 p-3 lg:block">{sidebar}</aside>
+      <aside className="fixed bottom-9 left-8 top-9 z-30 hidden w-64 lg:block">{sidebar}</aside>
 
       {/* Mobile top bar */}
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-green-dark px-4 text-white lg:hidden">
@@ -135,13 +139,11 @@ export default function AppShell({ nav, profile, footer, actions, bell, search =
         </Link>
         {bell && <span className="ml-auto">{bell(true)}</span>}
         {profile.to ? (
-          <Link to={profile.to} aria-label={profile.name} className={`${bell ? "" : "ml-auto "} flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gold text-sm font-semibold text-green-dark`}>
-            {profile.initial}
+          <Link to={profile.to} aria-label={profile.name} className={`${bell ? "" : "ml-auto "} flex-shrink-0 rounded-full`}>
+            <Avatar photo={profile.photo} text={profile.initial} size={32} bg="#e3b341" />
           </Link>
         ) : (
-          <span className="ml-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gold text-sm font-semibold text-green-dark" aria-hidden="true">
-            {profile.initial}
-          </span>
+          <Avatar photo={profile.photo} text={profile.initial} size={32} bg="#e3b341" className="ml-auto" />
         )}
       </div>
 
@@ -160,7 +162,7 @@ export default function AppShell({ nav, profile, footer, actions, bell, search =
         </div>
       )}
 
-      <div className="lg:pl-64">
+      <div className="relative lg:my-5 lg:ml-24 lg:mr-5 lg:min-h-[calc(100vh-2.5rem)] lg:rounded-[2.25rem] lg:bg-[#f7faf8] lg:pb-6 lg:pl-[13rem] lg:shadow-[0_40px_80px_-50px_rgba(6,48,31,.45)]">
         {banner}
         {(search || actions) && (
           <div className="hidden items-center gap-3 px-8 pt-6 lg:flex">

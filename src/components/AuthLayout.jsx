@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
+import Flag from "./Flag";
+import { PHOTOS } from "../data/photos";
 
 const FACE_COLOURS = ["#e3b341", "#0a4d36", "#0f6aa6", "#14a6a0", "#c98a2e", "#7b2d8e"];
 
@@ -13,10 +15,16 @@ export default function AuthLayout({ side, icon, eyebrow, title, sub, children, 
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       {/* Dark panel */}
       <aside className="night relative text-white lg:sticky lg:top-0 lg:h-screen">
+        <img
+          src={PHOTOS[side.photo || "skyline"].src}
+          alt=""
+          className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover opacity-25 mix-blend-luminosity lg:block"
+        />
+        <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-[#06301f] via-[#06301f]/70 to-[#06301f]/30 lg:block" aria-hidden="true" />
         <span className="grid-tile bright hidden lg:block" style={{ left: 64 * 6, top: 64 * 2 }} />
         <span className="grid-tile hidden lg:block" style={{ left: 64 * 2, top: 64 * 7 }} />
         <span className="grid-tile hidden lg:block" style={{ left: 64 * 7, top: 64 * 9 }} />
-        <div className="no-scrollbar flex h-full flex-col px-5 py-5 sm:px-8 lg:overflow-y-auto lg:px-12 lg:py-10 [@media(max-height:720px)]:lg:py-6">
+        <div className="no-scrollbar relative flex h-full flex-col px-5 py-5 sm:px-8 lg:overflow-y-auto lg:px-12 lg:py-10 [@media(max-height:720px)]:lg:py-6">
           <Link to="/" className="flex items-center gap-2.5 self-start">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-gold ring-1 ring-white/15">
               <Icon name="shield" size={17} />
@@ -44,7 +52,7 @@ export default function AuthLayout({ side, icon, eyebrow, title, sub, children, 
             {side.card && <div className="mt-10 max-w-sm [@media(max-height:720px)]:hidden">{side.card}</div>}
           </div>
 
-          <p className="hidden text-xs text-white/45 lg:block">&copy; 2026 Sierra Leone High Commission, UK</p>
+          <p className="hidden items-center gap-2 text-xs text-white/45 lg:flex"><Flag width={18} rounded={2} /> &copy; 2026 Sierra Leone High Commission, UK</p>
         </div>
       </aside>
 

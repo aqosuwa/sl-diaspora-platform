@@ -5,6 +5,7 @@ import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
 import PageHeader from "../../components/PageHeader";
 import { Field, Input, Select } from "../../components/FormField";
+import PhotoPicker from "../../components/PhotoPicker";
 
 export default function Profile() {
   const { currentMember, actions } = useApp();
@@ -29,14 +30,17 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-      <PageHeader icon="user" eyebrow="Account" title="My profile" sub="Your membership details and how the Commission can reach you." />
+      <PageHeader photo="aerial" icon="user" eyebrow="Account" title="My profile" sub="Your membership details and how the Commission can reach you." />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-2">
           <div className="flex flex-col items-center text-center">
-            <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gold font-display text-3xl font-semibold text-green-dark ring-4 ring-gold/25 ring-offset-2">
-              {currentMember.fullName.trim()[0]}
-            </span>
+            <PhotoPicker
+              id={currentMember.id}
+              name={currentMember.fullName}
+              photo={currentMember.photo}
+              onChange={(photo) => actions.updateMemberProfile(currentMember.id, { photo })}
+            />
             <p className="mt-4 font-serif text-xl font-semibold text-charcoal">{currentMember.fullName}</p>
             <p className="text-sm text-muted">{currentMember.email}</p>
             <div className="mt-3"><StatusPill status={currentMember.verificationStatus} /></div>

@@ -39,7 +39,6 @@
 
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 a, button, label, summary, [role="button"] { touch-action: manipulation; }
-img, video { max-width: 100%; height: auto; }
 
 body {
   font-family: var(--font-sans);
@@ -187,3 +186,11 @@ p { max-width: 68ch; }
    nowrap pill, a scrolling tab strip) push the column wider than the screen
    on small phones. Let them shrink instead. */
 .grid > * { min-width: 0; }
+
+/* Active sidebar tab "cut out" of the page panel: curved inner corners above
+   and below the tab, in the panel's colour. */
+.cutout::before, .cutout::after {
+  content: ""; position: absolute; right: 0; width: 18px; height: 18px; pointer-events: none;
+}
+.cutout::before { top: -18px; background: radial-gradient(circle at 0 0, transparent 17.5px, #f7faf8 18px); }
+.cutout::after { bottom: -18px; background: radial-gradient(circle at 0 100%, transparent 17.5px, #f7faf8 18px); }

@@ -338,3 +338,54 @@ function mergeDocs(local, remote) {
   const byId = new Map(local.map((d) => [d.id, d]));
   return remote.map((d) => (byId.get(d.id)?.dataUrl ? { ...d, dataUrl: byId.get(d.id).dataUrl } : d));
 }
+
+// ---------- profile photos ----------
+
+const AVATAR_BUCKET = "avatars";
+
+// Uploads a profile photo (a data URL) into the signed-in person's folder and
+// returns its storage path. The previous photo, if any, is removed.
+export async function uploadAvatar(dataUrl, previousPath) {
+  const { data: auth } = await supabase.auth.getUser();
+  const uid = auth?.user?.id;
+  if (!uid) throw new Error("Please sign in again to change your photo.");
+  const path = `${uid}/${Date.now().toString(36)}.jpg`;
+  const body = await dataUrlToBlob(dataUrl);
+  const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, body, { contentType: "image/jpeg" });
+  if (error) throw error;
+  if (previousPath && !previousPath.startsWith("data:")) removeAvatar(previousPath);
+  return path;
+}
+
+export async function removeAvatar(path) {
+  if (!path || path.startsWith("data:")) return;
+  await supabase.storage.from(AVATAR_BUCKET).remove([path]).catch(() => {});
+}
+
+// Signed links for photos, requested in batches and cached for an hour.
+const avatarCache = new Map(); // path -> { url, expires } | Promise
+let avatarQueue = null;
+export function signedAvatarUrl(path) {
+  const hit = avatarCache.get(path);
+  if (hit && !(hit instanceof Promise) && hit.expires > Date.now() + 60000) return Promise.resolve(hit.url);
+  if (hit instanceof Promise) return hit;
+  if (!avatarQueue) {
+    avatarQueue = { paths: new Map() };
+    const batch = avatarQueue;
+    setTimeout(async () => {
+      avatarQueue = null;
+      const paths = [...batch.paths.keys()];
+      const { data } = await supabase.storage.from(AVATAR_BUCKET).createSignedUrls(paths, 3600);
+      const urls = new Map((data || []).map((d) => [d.path, d.signedUrl]));
+      for (const [p, resolve] of batch.paths) {
+        const url = urls.get(p) || null;
+        if (url) avatarCache.set(p, { url, expires: Date.now() + 3600 * 1000 });
+        else avatarCache.delete(p);
+        resolve(url);
+      }
+    }, 20);
+  }
+  const promise = new Promise((resolve) => avatarQueue.paths.set(path, resolve));
+  avatarCache.set(path, promise);
+  return promise;
+}

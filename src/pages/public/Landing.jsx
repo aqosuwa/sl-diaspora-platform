@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import Icon from "../../components/Icon";
+import Flag, { WavingFlag } from "../../components/Flag";
+import { PHOTOS } from "../../data/photos";
 import { routeForQuery } from "../../lib/search";
 import { CASE_TYPES } from "../../data/formSchemas";
 import { FEES, PAYMENT_METHODS, SLE_PER_GBP, sle } from "../../data/payments";
@@ -134,14 +136,19 @@ function SectionHead({ eyebrow, title, body, center = true }) {
   );
 }
 
-function Feature({ to, icon, title, body, tone = "light", className = "", children }) {
+function Feature({ to, icon, title, body, tone = "light", className = "", image, children }) {
   const tones = {
     light: "bg-white ring-1 ring-green-dark/[0.07] text-ink",
     gold: "bg-[#fbf3dc] ring-1 ring-gold/30 text-ink",
     mint: "bg-green-50 ring-1 ring-green/10 text-ink",
   };
   return (
-    <Link to={to} className={`group flex flex-col rounded-3xl p-6 transition duration-200 hover:-translate-y-0.5 hover:shadow-lift ${tones[tone]} ${className}`}>
+    <Link to={to} className={`group flex flex-col overflow-hidden rounded-3xl p-6 transition duration-200 hover:-translate-y-0.5 hover:shadow-lift ${tones[tone]} ${className}`}>
+      {image && (
+        <div className="-mx-6 -mt-6 mb-5 h-40 overflow-hidden">
+          <img src={image.src} alt={image.alt} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
+        </div>
+      )}
       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-green ring-1 ring-green-dark/[0.08]">
         <Icon name={icon} size={19} />
       </span>
@@ -178,6 +185,8 @@ export default function Landing() {
     <div>
       {/* ---------- Hero ---------- */}
       <section className="night -mt-px text-white">
+        <img src={PHOTOS.skyline.src} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[2] h-full w-full object-cover opacity-[0.22] mix-blend-luminosity" />
+        <WavingFlag width={120} className="pointer-events-none absolute right-6 top-10 hidden opacity-90 lg:block" />
         <div className="absolute inset-x-0 bottom-0 h-28 bg-white sm:h-40" aria-hidden="true" />
         {TILES.map((t, i) => (
           <span
@@ -194,6 +203,7 @@ export default function Landing() {
               className="rise inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-1 pr-3 text-xs font-medium text-white/80 ring-1 ring-white/15 transition hover:bg-white/10"
             >
               <span className="flex-shrink-0 whitespace-nowrap rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-green-dark">New</span>
+              <Flag width={18} rounded={2} title="" />
               National ID renewals are now online
               <Icon name="arrowRight" size={12} />
             </Link>
@@ -440,14 +450,14 @@ export default function Landing() {
         </div>
 
         <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <Feature to="/community" icon="chat" tone="mint" title="Community" body="Talk with members across the UK in moderated group chats.">
+          <Feature to="/community" icon="chat" tone="mint" image={PHOTOS.elders} title="Community" body="Talk with members across the UK in moderated group chats.">
             <span className="mt-5 flex items-center gap-3">
               <Faces size={30} ring="ring-green-50" />
               <span className="text-xs font-medium text-muted">and members across the UK</span>
             </span>
           </Feature>
-          <Feature to="/events" icon="calendar" title="Events and news" body="Celebrations, forums and meetups in the UK and in Sierra Leone, plus Commission announcements." />
-          <Feature to="/youth" icon="leaf" title="Youth connection" body="A board and group chat for second-generation members: mentorship, culture and language." />
+          <Feature to="/events" icon="calendar" image={PHOTOS.beach} title="Events and news" body="Celebrations, forums and meetups in the UK and in Sierra Leone, plus Commission announcements." />
+          <Feature to="/youth" icon="leaf" image={PHOTOS.children} title="Youth connection" body="A board and group chat for second-generation members: mentorship, culture and language." />
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
@@ -505,6 +515,7 @@ export default function Landing() {
       {/* ---------- Closing call to action ---------- */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
         <div className="night rounded-[2rem] px-6 py-14 text-center text-white sm:px-12 sm:py-20">
+          <img src={PHOTOS.sunset.src} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[2] h-full w-full object-cover opacity-30 mix-blend-luminosity" />
           <span className="eyebrow eyebrow-dark">Confidential by design</span>
           <h2 className="mx-auto mt-5 max-w-2xl text-[2rem] leading-[1.1] sm:text-[2.8rem]">
             Your High Commission, a few taps away

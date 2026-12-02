@@ -50,7 +50,7 @@ export default function Businesses() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-      <PageHeader
+      <PageHeader photo="market"
         icon="storefront"
         eyebrow="Directory"
         title="Business Directory"

@@ -5,6 +5,7 @@ import Footer from "./Footer";
 import AppShell from "./AppShell";
 import NotificationBell from "./NotificationBell";
 import Icon from "./Icon";
+import { Avatar } from "./ProfessionalCard";
 import { useApp } from "../context/AppContext";
 import { SECTIONS } from "../data/master";
 
@@ -96,7 +97,7 @@ export default function Layout() {
         label="Member"
         nav={MEMBER_NAV}
         bell={(dark) => <NotificationBell dark={dark} />}
-        profile={{ initial: initialOf(currentMember.fullName), name: currentMember.fullName, sub: currentMember.email, to: "/profile" }}
+        profile={{ initial: initialOf(currentMember.fullName), photo: currentMember.photo, name: currentMember.fullName, sub: currentMember.email, to: "/profile" }}
         search
         banner={bannerEl}
         onLogout={() => signOut(actions.logout)}
@@ -111,13 +112,8 @@ export default function Layout() {
             <span className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-gold">Active members</span>
             <span className="mt-2.5 flex items-center -space-x-2">
               {others.slice(0, 4).map((m, i) => (
-                <span
-                  key={m.id}
-                  title={m.fullName}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold text-green-dark ring-2 ring-green-dark"
-                  style={{ background: FACE_COLOURS[i % FACE_COLOURS.length] }}
-                >
-                  {initialOf(m.fullName)}
+                <span key={m.id} title={m.fullName} className="rounded-full ring-2 ring-green-dark">
+                  <Avatar photo={m.photo} text={initialOf(m.fullName)} size={32} bg={FACE_COLOURS[i % FACE_COLOURS.length]} />
                 </span>
               ))}
               {others.length > 4 && (
@@ -143,6 +139,7 @@ export default function Layout() {
         profile={{
           initial: initialOf(currentProfessional.fullName.replace(/^(Dr\.?|Barrister|Solicitor)\s+/i, "")),
           name: currentProfessional.fullName,
+          photo: currentProfessional.photo,
           sub: `${currentProfessional.category} · ${currentProfessional.city}`,
           to: "/pro/profile",
           tag: currentProfessional.verificationStatus === "verified" ? "Verified professional" : "Awaiting verification",

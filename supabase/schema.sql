@@ -132,7 +132,8 @@ language sql stable security definer set search_path = public as $$
     'isYouth', m.data -> 'isYouth',
     'status', m.data -> 'status',
     'verificationStatus', m.data -> 'verificationStatus',
-    'joinedAt', m.data -> 'joinedAt'
+    'joinedAt', m.data -> 'joinedAt',
+    'photo', m.data -> 'photo'
   )
   from members m
   where public.current_member_id() is not null or public.is_staff()
@@ -756,7 +757,7 @@ begin
     'note', left(coalesce(p_note, ''), 500), 'status', 'pending',
     'fullName', p.data -> 'fullName', 'firm', p.data -> 'firm', 'city', p.data -> 'city',
     'yearsExperience', p.data -> 'yearsExperience', 'regulator', p.data -> 'regulator',
-    'standardFee', p.data -> 'standardFee', 'feeUnit', p.data -> 'feeUnit'
+    'standardFee', p.data -> 'standardFee', 'feeUnit', p.data -> 'feeUnit', 'photo', p.data -> 'photo'
   );
   select coalesce(jsonb_agg(o), '[]'::jsonb) into v_offers
   from jsonb_array_elements(coalesce(r.data -> 'offers', '[]'::jsonb)) o where o ->> 'professionalId' <> pro;
@@ -904,6 +905,26 @@ create policy "members read chat media" on storage.objects for select to authent
   using (bucket_id = 'chat-media' and (public.current_member_id() is not null or public.is_staff()));
 create policy "own or staff delete chat media" on storage.objects for delete to authenticated
   using (bucket_id = 'chat-media' and ((storage.foldername(name))[1] = public.current_member_id() or public.is_staff()));
+
+-- ---------------------------------------------------------------------------
+-- Profile photos (optional): a private bucket, one folder per signed-in user
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', false, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "users upload own photo" on storage.objects;
+drop policy if exists "signed-in users see photos" on storage.objects;
+drop policy if exists "own or staff delete photo" on storage.objects;
+
+-- Photos live under avatars/<auth user id>/...
+create policy "users upload own photo" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "signed-in users see photos" on storage.objects for select to authenticated
+  using (bucket_id = 'avatars');
+create policy "own or staff delete photo" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_staff()));
 
 -- ---------------------------------------------------------------------------
 -- API access

@@ -4,6 +4,7 @@ import { REPORT_REASONS } from "../data/master";
 import { CHAT_ACCEPT, MAX_ATTACHMENTS, prepareAttachment, formatBytes, splitLinks } from "../lib/media";
 import Modal from "./Modal";
 import Icon from "./Icon";
+import { Avatar } from "./ProfessionalCard";
 import { Field, Select } from "./FormField";
 
 // Resolves where an attachment can be viewed: a preview in this browser, or a
@@ -111,6 +112,7 @@ export default function ChatRoom({ room, title, blurb }) {
   }, [room]);
 
   const nameFor = (id) => state.members.find((m) => m.id === id)?.fullName || "Member";
+  const photoFor = (id) => state.members.find((m) => m.id === id)?.photo;
 
   async function addFiles(list) {
     setFileError("");
@@ -194,6 +196,7 @@ export default function ChatRoom({ room, title, blurb }) {
                     <Icon name="star" size={10} /> Must see
                   </span>
                 )}
+                {!mine && <Avatar id={m.memberId} name={nameFor(m.memberId)} photo={photoFor(m.memberId)} size={20} />}
                 {mine ? "You" : nameFor(m.memberId)} · {new Date(m.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
               </span>
               {removed ? (

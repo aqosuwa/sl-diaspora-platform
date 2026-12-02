@@ -21,7 +21,7 @@ export default function Events() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-      <PageHeader
+      <PageHeader photo="beach"
         icon="calendar"
         eyebrow="What's on"
         title="Events & News"

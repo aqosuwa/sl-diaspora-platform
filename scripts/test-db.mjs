@@ -38,7 +38,7 @@ await db.exec(readFileSync(`${root}/supabase/seed.sql`, "utf8"));
 console.log("seed.sql ran");
 await db.exec(`
   grant all on all tables in schema public to anon, authenticated;
-  grant all on all tables in schema storage to authenticated;
+  grant all on all tables in schema storage to anon, authenticated;
   grant execute on all functions in schema public to authenticated;
 `);
 
@@ -276,6 +276,22 @@ await as(aminata, async () => {
 await as(proKoroma, async () => {
   ok((await q("select id from storage.objects where bucket_id='chat-media'")).length === 0, "professionals can't see community chat media");
 });
+
+// ---------------- Profile photos ----------------
+await as(newbie, async () => {
+  ok(!(await fails(`insert into storage.objects (bucket_id, name) values ('avatars', '${newbie}/me.jpg')`)), "people upload a photo into their own folder");
+  ok(await fails(`insert into storage.objects (bucket_id, name) values ('avatars', '${aminata}/me.jpg')`), "people can't upload a photo into someone else's folder");
+  await q(`update members set data = data || '{"photo":"${newbie}/me.jpg"}' where id='${nm.id}'`);
+  ok((await q(`select data->>'photo' p from members where id='${nm.id}'`))[0].p === `${newbie}/me.jpg`, "members can set their own photo");
+});
+await as(aminata, async () => {
+  ok((await q("select id from storage.objects where bucket_id='avatars'")).length === 1, "signed-in people can see profile photos");
+  ok((await q(`select data->>'photo' p from member_directory() where id='${nm.id}'`))[0].p === `${newbie}/me.jpg`, "member directory includes the photo");
+  ok((await q("delete from storage.objects where bucket_id='avatars' returning id")).length === 0, "people can't delete someone else's photo");
+});
+await as(null, async () => {
+  ok((await q("select id from storage.objects where bucket_id='avatars'")).length === 0, "photos are hidden from people who aren't signed in");
+}, "anon");
 await as(hawa, async () => {
   await q(`update chat_messages set data = data || '{"pinned":true,"pinRequest":"approved"}' where id='cm_pin'`);
   ok((await q("select data->>'pinned' p from chat_messages where id='cm_pin'"))[0].p === "true", "staff approve a must-see");

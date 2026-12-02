@@ -48,7 +48,7 @@ export default function Youth() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-      <PageHeader
+      <PageHeader photo="children"
         icon="leaf"
         eyebrow="Second generation"
         title="Youth connection"

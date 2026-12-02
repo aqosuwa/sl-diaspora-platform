@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
+import Flag from "./Flag";
+import { PHOTO_CREDITS } from "../data/photos";
 import { useApp } from "../context/AppContext";
 
 const col = "flex flex-col gap-2.5 text-sm";
@@ -53,7 +55,7 @@ export default function Footer() {
         </div>
         <div className="mt-10 border-t border-white/10 pt-5">
           <p className="text-xs text-white/55">
-            &copy; 2026 Sierra Leone High Commission, UK
+            <Flag width={16} rounded={2} title="" className="mr-2 inline-block align-[-2px]" />&copy; 2026 Sierra Leone High Commission, UK
             {contact && (
               <>
                 {" "}&middot;{" "}
@@ -61,6 +63,7 @@ export default function Footer() {
               </>
             )}
           </p>
+          <p className="mt-1 text-[11px] text-white/40">Photos: {PHOTO_CREDITS.join(", ")} on Unsplash.</p>
         </div>
       </div>
     </footer>

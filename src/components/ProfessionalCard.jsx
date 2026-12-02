@@ -1,18 +1,22 @@
 import Icon from "./Icon";
 import { initials } from "../lib/referrals";
+import { usePhotoUrl } from "../lib/photo";
 
 const FACE = ["#0a4d36", "#e3b341", "#0f6aa6", "#14a6a0", "#c98a2e", "#7b2d8e"];
+const LIGHT = ["#e3b341", "#f1f5f3", "#c98a2e"];
 const faceFor = (id) => FACE[[...(id || "x")].reduce((n, c) => n + c.charCodeAt(0), 0) % FACE.length];
 
-export function Avatar({ id, name, size = 48 }) {
-  const bg = faceFor(id);
+// A round profile picture: the person's photo if they've added one, otherwise their initials.
+export function Avatar({ id, name, photo, size = 48, className = "", bg: bgOverride, text }) {
+  const url = usePhotoUrl(photo);
+  const bg = bgOverride || faceFor(id);
   return (
     <span
-      className="flex flex-shrink-0 items-center justify-center rounded-full font-display font-semibold"
-      style={{ width: size, height: size, background: bg, color: bg === "#e3b341" ? "#06301f" : "#fff", fontSize: size * 0.36 }}
+      className={`flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full font-display font-semibold ${className}`}
+      style={{ width: size, height: size, background: bg, color: LIGHT.includes(bg) ? "#06301f" : "#fff", fontSize: size * 0.36 }}
       aria-hidden="true"
     >
-      {initials(name)}
+      {url ? <img src={url} alt="" className="h-full w-full object-cover" /> : text ?? initials(name)}
     </span>
   );
 }
@@ -24,7 +28,7 @@ export default function ProfessionalCard({ pro, proBonoPerYear, onRequest }) {
   return (
     <div className="flex flex-col rounded-[1.4rem] bg-white p-5 ring-1 ring-green-dark/[0.06]">
       <div className="flex items-start gap-3.5">
-        <Avatar id={pro.id} name={pro.fullName} />
+        <Avatar id={pro.id} name={pro.fullName} photo={pro.photo} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <h3 className="truncate text-[15px] font-semibold text-charcoal">{pro.fullName}</h3>
