@@ -19,6 +19,7 @@ import {
   searchProfessionals,
   countByCategory,
   categoryNoun,
+  categoryLabel,
   proBonoUsedFor,
 } from "../../lib/referrals";
 import { gbp } from "../../data/payments";
@@ -35,8 +36,14 @@ function NewRequestModal({ open, onClose, initial }) {
 
   function submit(e) {
     e.preventDefault();
+    if (form.category === "Other" && !(form.otherCategory || "").trim()) return setError("You chose \"Other\". Please say what kind of professional you need.");
     if (!form.description.trim()) return setError("Tell the professional briefly what you need help with.");
-    actions.submitReferral(currentMember.id, { ...form, description: form.description.trim() });
+    const { otherCategory, ...rest } = form;
+    actions.submitReferral(currentMember.id, {
+      ...rest,
+      ...(form.category === "Other" ? { otherCategory: otherCategory.trim() } : {}),
+      description: form.description.trim(),
+    });
     onClose(true);
   }
 
@@ -59,6 +66,11 @@ function NewRequestModal({ open, onClose, initial }) {
             </Select>
           </Field>
         </div>
+        {form.category === "Other" && (
+          <Field label="What kind of professional do you need?">
+            <Input value={form.otherCategory || ""} onChange={(e) => set("otherCategory", e.target.value)} placeholder="e.g. Architect, Surveyor, Translator" />
+          </Field>
+        )}
         <Field label="City" hint="Choose “Any city” to reach every matching professional in the country.">
           <Select value={form.city} onChange={(e) => set("city", e.target.value)}>
             <option value="">Any city in {form.country === "United Kingdom" ? "the UK" : form.country}</option>
@@ -165,7 +177,7 @@ function ReferralCard({ r, onChoose }) {
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-serif text-lg font-semibold text-charcoal">{r.category}</h3>
+          <h3 className="font-serif text-lg font-semibold text-charcoal">{categoryLabel(r)}</h3>
           <p className="text-xs text-muted">
             {r.city || r.country || ""}
             {r.city && r.country ? `, ${r.country}` : ""} · Sent {new Date(r.submittedAt).toLocaleDateString("en-GB")}

@@ -5,7 +5,7 @@ import { CHAT_ACCEPT, MAX_ATTACHMENTS, prepareAttachment, formatBytes, splitLink
 import Modal from "./Modal";
 import Icon from "./Icon";
 import { Avatar } from "./ProfessionalCard";
-import { Field, Select } from "./FormField";
+import { Field, Input, Select } from "./FormField";
 
 // Resolves where an attachment can be viewed: a preview in this browser, or a
 // short-lived link to the stored copy.
@@ -88,6 +88,7 @@ export default function ChatRoom({ room, title, blurb, icon, memberCount, bare =
   const [mustSee, setMustSee] = useState(false);
   const [reporting, setReporting] = useState(null);
   const [reason, setReason] = useState(REPORT_REASONS[0]);
+  const [reasonOther, setReasonOther] = useState("");
   const [thanks, setThanks] = useState(false);
   const [askNote, setAskNote] = useState("");
   const boxRef = useRef(null);
@@ -153,7 +154,9 @@ export default function ChatRoom({ room, title, blurb, icon, memberCount, bare =
 
   function sendReport(e) {
     e.preventDefault();
-    actions.reportChatMessage(reporting.id, currentMember.id, reason);
+    if (reason === "Other" && !reasonOther.trim()) return;
+    actions.reportChatMessage(reporting.id, currentMember.id, reason === "Other" ? `Other: ${reasonOther.trim()}` : reason);
+    setReasonOther("");
     setThanks(true);
   }
 
@@ -358,7 +361,12 @@ export default function ChatRoom({ room, title, blurb, icon, memberCount, bare =
                 ))}
               </Select>
             </Field>
-            <button type="submit" className="btn-primary w-full">Send report</button>
+            {reason === "Other" && (
+              <Field label="Please say what's wrong">
+                <Input value={reasonOther} onChange={(e) => setReasonOther(e.target.value)} />
+              </Field>
+            )}
+            <button type="submit" disabled={reason === "Other" && !reasonOther.trim()} className="btn-primary w-full disabled:opacity-50">Send report</button>
           </form>
         )}
       </Modal>

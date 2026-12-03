@@ -6,7 +6,7 @@ import StatusPill from "../../components/StatusPill";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
 import { Field, Select } from "../../components/FormField";
-import { urgencyLabel, proBonoUsedFor, settingsFrom } from "../../lib/referrals";
+import { urgencyLabel, proBonoUsedFor, settingsFrom, categoryLabel } from "../../lib/referrals";
 import { gbp } from "../../data/payments";
 
 export default function AdminReferrals() {
@@ -74,7 +74,7 @@ export default function AdminReferrals() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="font-medium text-charcoal">
-                        {member?.fullName || "Unknown"} — {r.category}
+                        {member?.fullName || "Unknown"} — {categoryLabel(r)}
                       </div>
                       <div className="text-xs text-muted">
                         {[r.city, r.country].filter(Boolean).join(", ")}

@@ -152,6 +152,11 @@ export default function Consular() {
       setError(`Please complete "${missing.label}" before submitting.`);
       return;
     }
+    const otherBlank = schema.find((f) => details[f.key] === "Other" && f.options?.includes("Other") && !String(details[`${f.key}Other`] ?? "").trim());
+    if (otherBlank) {
+      setError(`You chose "Other" for "${otherBlank.label}". Please say what it is.`);
+      return;
+    }
     const reqDocs = REQUIRED_DOCUMENTS[type] || [];
     const missingDoc = reqDocs.find((d) => d.required && !docs[d.key]);
     if (missingDoc) {
@@ -456,6 +461,13 @@ export default function Consular() {
               {schema.map((f) => (
                 <div key={f.key} className={f.type === "textarea" || f.type === "checkbox" ? "sm:col-span-2" : ""}>
                   <DynamicField field={f} value={details[f.key]} onChange={(v) => updateField(f.key, v)} />
+                  {f.type === "select" && f.options.includes("Other") && details[f.key] === "Other" && (
+                    <div className="mt-3">
+                      <Field label="Please specify">
+                        <Input value={details[`${f.key}Other`] || ""} onChange={(e) => updateField(`${f.key}Other`, e.target.value)} />
+                      </Field>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -576,7 +588,7 @@ export default function Consular() {
                     <div key={f.key} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
                       <dt className="text-muted">{f.label}</dt>
                       <dd className="whitespace-pre-wrap break-words font-medium text-charcoal">
-                        {f.type === "checkbox" ? (details[f.key] ? "Yes" : "No") : f.type === "date" && details[f.key] ? new Date(details[f.key]).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : String(details[f.key])}
+                        {f.type === "checkbox" ? (details[f.key] ? "Yes" : "No") : f.type === "date" && details[f.key] ? new Date(details[f.key]).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : details[f.key] === "Other" && details[`${f.key}Other`] ? `Other: ${details[`${f.key}Other`]}` : String(details[f.key])}
                       </dd>
                     </div>
                   ))}

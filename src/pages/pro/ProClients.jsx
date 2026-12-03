@@ -1,4 +1,5 @@
 import { useApp } from "../../context/AppContext";
+import { categoryLabel } from "../../lib/referrals";
 import PageHeader from "../../components/PageHeader";
 import Card from "../../components/Card";
 import EmptyState from "../../components/EmptyState";
@@ -32,7 +33,7 @@ export default function ProClients() {
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-charcoal">{v.client?.fullName || "Member"}</p>
                   <p className="text-xs text-muted">
-                    {v.category} · {v.client?.city || v.city} · chosen {v.matchedAt ? new Date(v.matchedAt).toLocaleDateString("en-GB") : ""}
+                    {categoryLabel(v)} · {v.client?.city || v.city} · chosen {v.matchedAt ? new Date(v.matchedAt).toLocaleDateString("en-GB") : ""}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {v.client?.email && <a href={`mailto:${v.client.email}`} className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-green hover:bg-green-50">{v.client.email}</a>}

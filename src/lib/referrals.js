@@ -162,3 +162,8 @@ export function proReferrals(referrals, pro, members, alreadyViews) {
     .map((r) => toProView(r, pro, members))
     .sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
 }
+
+// "Other" requests carry what the member typed.
+export function categoryLabel(r) {
+  return r?.category === "Other" && r.otherCategory ? `Other: ${r.otherCategory}` : r?.category;
+}

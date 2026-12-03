@@ -7,7 +7,7 @@ import Modal from "../../components/Modal";
 import StatusPill from "../../components/StatusPill";
 import Icon from "../../components/Icon";
 import { Field, Input, Textarea } from "../../components/FormField";
-import { proReferrals, proBonoUsedFor, settingsFrom, feeSplit, urgencyLabel, categoryNoun } from "../../lib/referrals";
+import { proReferrals, proBonoUsedFor, settingsFrom, feeSplit, urgencyLabel, categoryNoun, categoryLabel } from "../../lib/referrals";
 
 export function useProData() {
   const { state, actions, currentProfessional: pro, backendEnabled } = useApp();
@@ -144,7 +144,7 @@ export default function ProRequests() {
                     <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${v.urgency === "urgent" ? "bg-red-50 text-red-700" : "bg-cream text-charcoal/80"}`}>{urgencyLabel(v.urgency)}</span>
                     {v.hardship && <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[11px] font-semibold text-gold-dark">Asking for pro bono help</span>}
                   </div>
-                  <p className="mt-0.5 text-xs text-muted">{v.category} · received {new Date(v.submittedAt).toLocaleDateString("en-GB")}</p>
+                  <p className="mt-0.5 text-xs text-muted">{categoryLabel(v)} · received {new Date(v.submittedAt).toLocaleDateString("en-GB")}</p>
                 </div>
                 <StatusPill status={v.status === "Closed" ? "Closed" : v.myOffer ? "Offered" : "New"} />
               </div>

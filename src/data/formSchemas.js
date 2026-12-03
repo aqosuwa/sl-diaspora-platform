@@ -237,5 +237,13 @@ export const REQUIRED_DOCUMENTS = {
 
 // The label a field was asked with, for showing a submitted application.
 export function fieldLabel(type, key) {
-  return (CONSULAR_FORM_SCHEMAS[type] || []).find((f) => f.key === key)?.label || null;
+  const fields = CONSULAR_FORM_SCHEMAS[type] || [];
+  const found = fields.find((f) => f.key === key);
+  if (found) return found.label;
+  // "<field>Other" holds what someone typed after choosing "Other".
+  if (key.endsWith("Other")) {
+    const base = fields.find((f) => f.key === key.slice(0, -5));
+    if (base) return `${base.label} (details)`;
+  }
+  return null;
 }

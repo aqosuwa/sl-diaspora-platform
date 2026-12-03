@@ -81,7 +81,7 @@ export default function Businesses() {
             <Card key={b.id}>
               <h3 className="font-serif text-lg font-semibold text-charcoal">{b.name}</h3>
               <p className="text-sm text-muted">
-                {b.category} · {b.city}
+                {b.category === "Other" && b.categoryOther ? b.categoryOther : b.category} · {b.city}
               </p>
               <p className="mt-2 text-sm text-charcoal/80">{b.description}</p>
               <div className="mt-2"><ReportButton kind="business" targetId={b.id} /></div>
@@ -118,6 +118,11 @@ export default function Businesses() {
               ))}
             </Select>
           </Field>
+          {form.category === "Other" && (
+            <Field label="What kind of business?">
+              <Input required value={form.categoryOther || ""} onChange={(e) => update("categoryOther", e.target.value)} placeholder="e.g. Tailoring, Cleaning, Photography" />
+            </Field>
+          )}
           <Field label="City">
             <Select value={form.city} onChange={(e) => update("city", e.target.value)}>
               {UK_CITIES.map((c) => (

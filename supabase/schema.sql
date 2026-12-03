@@ -266,7 +266,7 @@ begin
   -- Offers, matching and payment only change through the referral functions below.
   new.member_id := old.member_id;
   new.data := public.keep_keys(new.data, old.data, array[
-    'id', 'memberId', 'category', 'country', 'city', 'hardship', 'offers', 'declinedBy',
+    'id', 'memberId', 'category', 'otherCategory', 'country', 'city', 'hardship', 'offers', 'declinedBy',
     'matchedProfessionalId', 'matchedAt', 'professionalContact', 'payment', 'proBono', 'sentTo'
   ]);
   if new.data ->> 'status' is distinct from old.data ->> 'status' and new.data ->> 'status' <> 'Withdrawn' then
@@ -698,6 +698,7 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'id', r.id,
     'category', r.data -> 'category',
+    'otherCategory', r.data -> 'otherCategory',
     'country', r.data -> 'country',
     'city', r.data -> 'city',
     'urgency', r.data -> 'urgency',
