@@ -386,6 +386,16 @@ await as(hawa, async () => {
   ok((await q("select id from job_applications where id='japp_1'")).length === 1, "staff can see job applications");
 });
 
+// ---------------- Business photos ----------------
+await as(newbie, async () => {
+  ok(!(await fails(`insert into storage.objects (bucket_id, name) values ('business-photos', '${nm.id}/biz_x/1.jpg')`)), "members upload photos for their own business listing");
+  ok(await fails(`insert into storage.objects (bucket_id, name) values ('business-photos', 'mem_1/biz_y/1.jpg')`), "members can't upload into someone else's business folder");
+});
+await as(aminata, async () => {
+  ok((await q("select id from storage.objects where bucket_id='business-photos'")).length === 1, "members can see business photos");
+  ok((await q("delete from storage.objects where bucket_id='business-photos' returning id")).length === 0, "members can't delete someone else's business photos");
+});
+
 // ---------------- Event flyers ----------------
 await as(hawa, async () => {
   ok(!(await fails(`insert into storage.objects (bucket_id, name) values ('event-flyers', 'evt_1/flyer.jpg')`)), "staff can upload an event flyer");

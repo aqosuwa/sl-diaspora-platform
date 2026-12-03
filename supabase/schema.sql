@@ -1018,6 +1018,27 @@ create policy "own or staff delete photo" on storage.objects for delete to authe
   using (bucket_id = 'avatars' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_staff()));
 
 -- ---------------------------------------------------------------------------
+-- Business photos (gallery): members upload into their own folder; anyone can view
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('business-photos', 'business-photos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "members upload business photos" on storage.objects;
+drop policy if exists "anyone sees business photos" on storage.objects;
+drop policy if exists "own or staff delete business photos" on storage.objects;
+
+-- Photos live under business-photos/<member id>/<business id>/...
+create policy "members upload business photos" on storage.objects for insert to authenticated
+  with check (bucket_id = 'business-photos'
+              and (public.is_staff() or ((storage.foldername(name))[1] = public.current_member_id() and public.member_is_active())));
+create policy "anyone sees business photos" on storage.objects for select to anon, authenticated
+  using (bucket_id = 'business-photos');
+create policy "own or staff delete business photos" on storage.objects for delete to authenticated
+  using (bucket_id = 'business-photos' and ((storage.foldername(name))[1] = public.current_member_id() or public.is_staff()));
+
+-- ---------------------------------------------------------------------------
 -- Event flyers: public like the events themselves; only staff add or remove them
 -- ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
