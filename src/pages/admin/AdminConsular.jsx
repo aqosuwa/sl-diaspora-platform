@@ -4,6 +4,7 @@ import PageHeader from "../../components/PageHeader";
 import Card from "../../components/Card";
 import { DocumentList } from "../../components/DocumentUploader";
 import { StaffIssued } from "../../components/IssuedDocuments";
+import { fieldLabel } from "../../data/formSchemas";
 import StatusPill from "../../components/StatusPill";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
@@ -75,7 +76,7 @@ export default function AdminConsular() {
                           .slice(0, 6)
                           .map(([k, v]) => (
                             <span key={k}>
-                              <span className="text-muted">{k}:</span>{" "}
+                              <span className="text-muted">{fieldLabel(c.type, k) || k}:</span>{" "}
                               <span className="font-medium">{typeof v === "boolean" ? "Yes" : String(v)}</span>
                             </span>
                           ))}

@@ -139,7 +139,7 @@ export const CONSULAR_FORM_SCHEMAS = {
     { key: "dob", label: "Patient's date of birth", type: "date", required: true },
     { key: "hospitalName", label: "Hospital or clinic", type: "text", required: true },
     { key: "hospitalTown", label: "Town or city of the hospital", type: "text", required: true },
-    { key: "hospitalNumber", label: "Hospital or patient number (if known)", type: "text" },
+    { key: "hospitalNumber", label: "Hospital or patient ID number (if known)", type: "text" },
     { key: "treatmentPeriod", label: "When you were treated", type: "text", required: true, hint: "e.g. March 2019, or 2015 to 2017" },
     {
       key: "purpose",
@@ -234,3 +234,8 @@ export const REQUIRED_DOCUMENTS = {
     { key: "policeReport", label: "Police report", hint: "If the licence was lost or stolen." },
   ],
 };
+
+// The label a field was asked with, for showing a submitted application.
+export function fieldLabel(type, key) {
+  return (CONSULAR_FORM_SCHEMAS[type] || []).find((f) => f.key === key)?.label || null;
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
-import { CASE_TYPES, CONSULAR_FORM_SCHEMAS, REQUIRED_DOCUMENTS, serviceIcon } from "../../data/formSchemas";
+import { CASE_TYPES, CONSULAR_FORM_SCHEMAS, REQUIRED_DOCUMENTS, serviceIcon, fieldLabel } from "../../data/formSchemas";
 import DocumentUploader, { DocumentList } from "../../components/DocumentUploader";
 import { MemberIssued, SoftCopyConsent } from "../../components/IssuedDocuments";
 import { PHYSICAL_TYPES, SOFT_COPY_CONSENT, APPLICATION_DECLARATIONS, formatSize } from "../../lib/files";
@@ -356,7 +356,7 @@ export default function Consular() {
                     .filter(([, v]) => v !== "" && v !== false)
                     .map(([k, v]) => (
                       <div key={k}>
-                        <dt className="text-mute">{FIELD_LABELS[k] || k}</dt>
+                        <dt className="text-mute">{fieldLabel(c.type, k) || FIELD_LABELS[k] || k}</dt>
                         <dd className="font-medium text-ink">
                           {typeof v === "boolean" ? "Yes" : String(v)}
                         </dd>
