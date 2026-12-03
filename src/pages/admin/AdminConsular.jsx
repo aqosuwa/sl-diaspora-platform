@@ -142,7 +142,7 @@ export default function AdminConsular() {
             type="submit"
             className="w-full rounded-lg bg-blue px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-dark"
           >
-            Update Case
+            Update case
           </button>
         </form>
       </Modal>

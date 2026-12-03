@@ -59,7 +59,7 @@ export default function Jobs() {
       <PageHeader photo="skyline"
         icon="briefcase"
         eyebrow="Opportunities"
-        title="Jobs Board"
+        title="Jobs board"
         sub="Vetted opportunities across the UK."
         action={{ label: "+ Post a job", onClick: () => setOpen(true) }}
       />
@@ -144,7 +144,7 @@ export default function Jobs() {
 
       {myPosted.length > 0 && (
         <div className="mt-10">
-          <h2 className="font-serif text-lg font-semibold text-charcoal">Jobs You've Posted</h2>
+          <h2 className="font-serif text-lg font-semibold text-charcoal">Jobs you've posted</h2>
           <div className="mt-3 space-y-3">
             {myPosted.map((j) => (
               <Card key={j.id} className="flex flex-wrap items-center justify-between gap-3">
@@ -170,7 +170,7 @@ export default function Jobs() {
       {viewingApps && <ApplicationsModal job={viewingApps} onClose={() => setViewingApps(null)} />}
       {myApp && <MyApplicationModal application={myApp} onClose={() => setMyApp(null)} />}
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Post a Job" wide>
+      <Modal open={open} onClose={() => setOpen(false)} title="Post a job" wide>
         <form onSubmit={handlePost} className="grid gap-4 sm:grid-cols-2">
           <Field label="Job title">
             <Input value={form.title} onChange={(e) => update("title", e.target.value)} />
@@ -219,7 +219,7 @@ export default function Jobs() {
               type="submit"
               className="w-full rounded-lg bg-green px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-dark"
             >
-              Submit for Review
+              Submit for review
             </button>
           </div>
         </form>

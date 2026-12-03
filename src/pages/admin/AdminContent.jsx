@@ -85,7 +85,7 @@ export default function AdminContent() {
   return (
     <div>
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-        <PageHeader icon="calendar" eyebrow="Commission desk" title="Events & News" sub="Publish community events and Commission announcements." />
+        <PageHeader icon="calendar" eyebrow="Commission desk" title="Events & news" sub="Publish community events and Commission announcements." />
 
         <div className="mt-8">
           <div className="flex items-center justify-between">
@@ -94,7 +94,7 @@ export default function AdminContent() {
               onClick={() => setEventOpen(true)}
               className="rounded-full bg-green px-4 py-2 text-sm font-semibold text-white shadow-card hover:bg-green-dark"
             >
-              + Add Event
+              + Add event
             </button>
           </div>
           <div className="mt-3 space-y-3">
@@ -131,7 +131,7 @@ export default function AdminContent() {
               onClick={() => setNewsOpen(true)}
               className="rounded-full bg-green px-4 py-2 text-sm font-semibold text-white shadow-card hover:bg-green-dark"
             >
-              + Add News
+              + Add news
             </button>
           </div>
           <div className="mt-3 space-y-3">
@@ -184,7 +184,7 @@ export default function AdminContent() {
         </div>
       </div>
 
-      <Modal open={eventOpen} onClose={() => setEventOpen(false)} title="Add Event">
+      <Modal open={eventOpen} onClose={() => setEventOpen(false)} title="Add an event">
         <form onSubmit={handleEventSubmit} className="space-y-4">
           <Field label="Title">
             <Input value={eventForm.title} onChange={(e) => setEventForm((f) => ({ ...f, title: e.target.value }))} />
@@ -234,12 +234,12 @@ export default function AdminContent() {
           </div>
           {eventError && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{eventError}</p>}
           <button type="submit" disabled={saving} className="w-full rounded-lg bg-green px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-dark disabled:opacity-60">
-            {saving ? "Publishing…" : "Publish Event"}
+            {saving ? "Publishing…" : "Publish event"}
           </button>
         </form>
       </Modal>
 
-      <Modal open={newsOpen} onClose={() => setNewsOpen(false)} title="Add News Item">
+      <Modal open={newsOpen} onClose={() => setNewsOpen(false)} title="Add a news item">
         <form onSubmit={handleNewsSubmit} className="space-y-4">
           <Field label="Title">
             <Input value={newsForm.title} onChange={(e) => setNewsForm((f) => ({ ...f, title: e.target.value }))} />
@@ -248,7 +248,7 @@ export default function AdminContent() {
             <Textarea rows={3} value={newsForm.excerpt} onChange={(e) => setNewsForm((f) => ({ ...f, excerpt: e.target.value }))} />
           </Field>
           <button type="submit" className="w-full rounded-lg bg-green px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-dark">
-            Publish News
+            Publish news
           </button>
         </form>
       </Modal>

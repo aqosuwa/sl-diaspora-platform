@@ -25,14 +25,14 @@ export default function Events() {
       <PageHeader photo="events"
         icon="calendar"
         eyebrow="What's on"
-        title="Events & News"
+        title="Events & news"
         sub="Community events in the UK and back home in Sierra Leone, plus Commission announcements."
       />
 
       <div className="mt-6 grid gap-8 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-serif text-lg font-semibold text-charcoal">Upcoming Events</h2>
+            <h2 className="font-serif text-lg font-semibold text-charcoal">Upcoming events</h2>
             <div className="flex gap-1 rounded-full bg-white p-1 ring-1 ring-green-dark/[0.06]">
               {FILTERS.map((f) => (
                 <button
@@ -92,7 +92,7 @@ export default function Events() {
         </div>
 
         <div className="lg:col-span-2">
-          <h2 className="font-serif text-lg font-semibold text-charcoal">Commission News</h2>
+          <h2 className="font-serif text-lg font-semibold text-charcoal">Commission news</h2>
           <div className="mt-4 space-y-4">
             {news.length === 0 ? (
               <EmptyState title="No news items" />

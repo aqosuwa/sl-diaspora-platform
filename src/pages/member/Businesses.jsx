@@ -90,7 +90,7 @@ export default function Businesses() {
       <PageHeader photo="market"
         icon="storefront"
         eyebrow="Directory"
-        title="Business Directory"
+        title="Business directory"
         sub="Sierra Leonean-owned businesses across the UK."
         action={{ label: "+ List your business", onClick: () => setOpen(true) }}
       />
@@ -135,7 +135,7 @@ export default function Businesses() {
 
       {myListed.length > 0 && (
         <div className="mt-10">
-          <h2 className="font-serif text-lg font-semibold text-charcoal">Your Listings</h2>
+          <h2 className="font-serif text-lg font-semibold text-charcoal">Your listings</h2>
           <div className="mt-3 space-y-3">
             {myListed.map((b) => (
               <Card key={b.id} className="flex items-center justify-between">
@@ -149,7 +149,7 @@ export default function Businesses() {
 
       {viewing && <BusinessDetails business={viewing} onClose={() => setViewing(null)} />}
 
-      <Modal open={open} onClose={() => setOpen(false)} title="List Your Business" wide>
+      <Modal open={open} onClose={() => setOpen(false)} title="List your business" wide>
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field label="Business name">
             <Input value={form.name} onChange={(e) => update("name", e.target.value)} />
@@ -224,7 +224,7 @@ export default function Businesses() {
             disabled={saving}
             className="w-full rounded-lg bg-green px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-dark disabled:opacity-60"
           >
-            {saving ? "Uploading…" : "Submit for Review"}
+            {saving ? "Uploading…" : "Submit for review"}
           </button>
         </form>
       </Modal>
