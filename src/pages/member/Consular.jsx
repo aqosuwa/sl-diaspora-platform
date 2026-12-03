@@ -13,7 +13,7 @@ import Modal from "../../components/Modal";
 import Icon from "../../components/Icon";
 import { Field, Input, Select, Textarea } from "../../components/FormField";
 import PaymentPanel from "../../components/PaymentPanel";
-import { FEES, gbp } from "../../data/payments";
+import { FEES, EXPRESS_FEES, gbp, SERVICE_SPEEDS, speedOf, expectedBy, feeFor } from "../../data/payments";
 import PageHeader from "../../components/PageHeader";
 
 function emptyDetailsFor(type) {
@@ -103,6 +103,7 @@ export default function Consular() {
   const [type, setType] = useState(CASE_TYPES[0]);
   const [softCopy, setSoftCopy] = useState(false);
   const [delivery, setDelivery] = useState({ method: "collect", address: "" });
+  const [speedKey, setSpeedKey] = useState("standard");
   const [agreed, setAgreed] = useState([]); // declarations ticked on the review step
   const [declaredAt, setDeclaredAt] = useState(null);
   const [draftId, setDraftId] = useState(null);
@@ -121,6 +122,8 @@ export default function Consular() {
   const [extras, setExtras] = useState([]);
 
   const schema = CONSULAR_FORM_SCHEMAS[type] || [];
+  const speed = speedOf(speedKey);
+  const total = feeFor(type, speedKey);
 
   const myCases = useMemo(
     () =>
@@ -180,6 +183,7 @@ export default function Consular() {
       softCopyConsent,
       delivery: delivery.method === "post" ? { method: "post", address: delivery.address.trim() } : { method: "collect" },
       declaration: { at: declaredAt || new Date().toISOString(), statements: APPLICATION_DECLARATIONS },
+      speed: { key: speed.key, label: speed.label, time: speed.time },
     });
     if (draftId) removeDraft(currentMember.id, draftId);
     setDraftId(null);
@@ -195,6 +199,7 @@ export default function Consular() {
     setNotes(d.notes || "");
     setSoftCopy(!!d.softCopy);
     setDelivery(d.delivery || { method: "collect", address: "" });
+    setSpeedKey(d.speedKey || "standard");
     setFilesDropped(!!d.filesDropped);
     setDraftId(d.id);
     setError("");
@@ -212,16 +217,17 @@ export default function Consular() {
   useEffect(() => {
     if (!open || step === "done" || !hasContent({ details, docs, extras, notes })) return undefined;
     const t = setTimeout(() => {
-      const id = saveDraft(currentMember.id, { id: draftId, type, details, docs, extras, notes, softCopy, delivery });
+      const id = saveDraft(currentMember.id, { id: draftId, type, details, docs, extras, notes, softCopy, delivery, speedKey });
       if (!draftId) setDraftId(id);
     }, 500);
     return () => clearTimeout(t);
-  }, [open, step, type, details, docs, extras, notes, softCopy, delivery, draftId, currentMember.id]);
+  }, [open, step, type, details, docs, extras, notes, softCopy, delivery, speedKey, draftId, currentMember.id]);
 
   function openNew(t) {
     changeType(t || CASE_TYPES[0]);
     setSoftCopy(false);
     setDelivery({ method: "collect", address: "" });
+    setSpeedKey("standard");
     setDraftId(null);
     setFilesDropped(false);
     setNotes("");
@@ -243,7 +249,7 @@ export default function Consular() {
 
   function closeModal() {
     if (step !== "done" && hasContent({ details, docs, extras, notes })) {
-      saveDraft(currentMember.id, { id: draftId, type, details, docs, extras, notes, softCopy, delivery });
+      saveDraft(currentMember.id, { id: draftId, type, details, docs, extras, notes, softCopy, delivery, speedKey });
     }
     setOpen(false);
     setDraftId(null);
@@ -275,7 +281,10 @@ export default function Consular() {
               <Icon name={serviceIcon(t)} size={18} />
             </span>
             <span className="flex-1 text-sm font-medium text-ink">{t}</span>
-            <span className="rounded-full bg-gold/90 px-2.5 py-1 text-xs font-semibold text-green-dark">{gbp(FEES[t])}</span>
+            <span className="flex flex-col items-end gap-1">
+              <span className="rounded-full bg-gold/90 px-2.5 py-1 text-xs font-semibold text-green-dark">{gbp(FEES[t])}</span>
+              <span className="text-[10.5px] font-medium text-muted">Express {gbp(EXPRESS_FEES[t])}</span>
+            </span>
           </button>
         ))}
       </div>
@@ -337,6 +346,12 @@ export default function Consular() {
               </div>
 
               <MemberIssued kase={c} />
+              {c.speed && !["Withdrawn", "Completed", "Rejected"].includes(c.status) && !c.issued && (
+                <p className="mt-3 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${c.speed.key === "express" ? "bg-gold text-green-dark" : "bg-green-50 text-green"}`}>{c.speed.label}</span>
+                  Expected {expectedBy(c)}
+                </p>
+              )}
               {c.delivery && (
                 <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                   <Icon name={c.delivery.method === "post" ? "home" : "passport"} size={13} className="text-green" />
@@ -431,7 +446,7 @@ export default function Consular() {
               <Select value={type} onChange={(e) => changeType(e.target.value)}>
                 {CASE_TYPES.map((t) => (
                   <option key={t} value={t}>
-                    {t} — {gbp(FEES[t])}
+                    {t} — from {gbp(FEES[t])}
                   </option>
                 ))}
               </Select>
@@ -460,6 +475,27 @@ export default function Consular() {
                 </span>
               </label>
             )}
+
+            <div>
+              <span className="mb-1.5 block text-[13px] font-medium text-charcoal">How quickly do you need it?</span>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {SERVICE_SPEEDS.map((s) => (
+                  <label
+                    key={s.key}
+                    className={`flex cursor-pointer items-start gap-3 rounded-2xl px-3.5 py-3 text-sm ring-1 transition ${speedKey === s.key ? "bg-green-50 ring-green/40" : "bg-white ring-green-dark/10 hover:bg-cream"}`}
+                  >
+                    <input type="radio" name="speed" checked={speedKey === s.key} onChange={() => setSpeedKey(s.key)} className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#0a4d36]" />
+                    <span className="flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-charcoal">{s.label}</span>
+                        <span className="text-sm font-semibold text-green-dark">{gbp(feeFor(type, s.key))}</span>
+                      </span>
+                      <span className="block text-xs text-muted">Ready in {s.time}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
 
             <div>
               <span className="mb-1.5 block text-[13px] font-medium text-charcoal">How would you like to receive it?</span>
@@ -531,7 +567,7 @@ export default function Consular() {
             <div className="rounded-2xl ring-1 ring-green-dark/10">
               <div className="flex items-center justify-between border-b border-green-dark/10 px-4 py-3">
                 <p className="text-sm font-semibold text-charcoal">{type}</p>
-                <span className="text-sm font-semibold text-green-dark">{gbp(FEES[type])}</span>
+                <span className="text-sm font-semibold text-green-dark">{gbp(total)}</span>
               </div>
               <dl className="divide-y divide-green-dark/[0.06] text-sm">
                 {schema
@@ -544,6 +580,13 @@ export default function Consular() {
                       </dd>
                     </div>
                   ))}
+                <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+                  <dt className="text-muted">Service</dt>
+                  <dd className="font-medium text-charcoal">
+                    {speed.label} · ready in {speed.time}
+
+                  </dd>
+                </div>
                 <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
                   <dt className="text-muted">How you'll receive it</dt>
                   <dd className="whitespace-pre-wrap font-medium text-charcoal">
@@ -603,14 +646,14 @@ export default function Consular() {
                 }}
                 className="btn-primary flex-1 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Confirm and pay · {gbp(FEES[type])}
+                Confirm and pay · {gbp(total)}
               </button>
             </div>
           </div>
         )}
 
         {step === "payment" && (
-          <PaymentPanel amount={FEES[type]} onPaid={handlePaid} onBack={() => setStep("review")} />
+          <PaymentPanel amount={total} onPaid={handlePaid} onBack={() => setStep("review")} />
         )}
 
         {step === "done" && doneCase && (

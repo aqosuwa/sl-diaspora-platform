@@ -55,6 +55,36 @@ export const BANK_DETAILS = {
   bank: "Barclays Bank UK",
 };
 
+// Express prices: the full amount for each service (placeholders until confirmed).
+export const EXPRESS_FEES = {
+  "New Passport Application": 170,
+  "Passport Renewal": 145,
+  "National ID Renewal": 95,
+  "Visa Application": 110,
+  "Emergency Travel Certificate": 100,
+  "Police Clearance Certificate": 90,
+  "Birth Certificate": 80,
+  "Medical Report": 95,
+  "Driving Licence": 105,
+};
+
+// How fast an application is processed; each speed has its own full price.
+export const SERVICE_SPEEDS = [
+  { key: "standard", label: "Standard", time: "4–8 weeks", minDays: 28, maxDays: 56 },
+  { key: "express", label: "Express", time: "1 week", minDays: 7, maxDays: 7 },
+];
+export const feeFor = (type, speedKey = "standard") => (speedKey === "express" ? EXPRESS_FEES[type] : FEES[type]) || 0;
+export const speedOf = (key) => SERVICE_SPEEDS.find((s) => s.key === key) || SERVICE_SPEEDS[0];
+
+// When a case should be ready, counted from when it was submitted.
+export function expectedBy(kase) {
+  if (!kase?.speed) return null;
+  const sp = speedOf(kase.speed.key);
+  const start = new Date(kase.submittedAt).getTime();
+  const fmt = (days) => new Date(start + days * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return sp.minDays === sp.maxDays ? `by ${fmt(sp.maxDays)}` : `between ${fmt(sp.minDays)} and ${fmt(sp.maxDays)}`;
+}
+
 export const gbp = (n) => `£${Number(n).toFixed(2)}`;
 export const sle = (n) => `Le ${Math.round(n * SLE_PER_GBP).toLocaleString("en-GB")}`;
 

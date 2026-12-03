@@ -6,7 +6,7 @@ import { FlagBackdrop } from "../../components/Flag";
 import { PHOTOS } from "../../data/photos";
 import { routeForQuery } from "../../lib/search";
 import { CASE_TYPES , serviceIcon } from "../../data/formSchemas";
-import { FEES, PAYMENT_METHODS, SLE_PER_GBP, sle } from "../../data/payments";
+import { FEES, EXPRESS_FEES, PAYMENT_METHODS, SLE_PER_GBP, sle } from "../../data/payments";
 
 const STEPS = [
   { title: "Apply", body: "Fill in the form once. We tell you which documents to bring and check the details before you submit." },
@@ -322,7 +322,7 @@ export default function Landing() {
                   </span>
                   <span className={`min-w-0 flex-1 ${featured ? "pt-5" : ""}`}>
                     <span className={`block text-[14px] font-medium leading-snug ${featured ? "text-white/85" : "text-charcoal"}`}>{t}</span>
-                    <span className={`mt-0.5 block text-xs ${featured ? "text-white/55" : "text-muted"}`}>≈ {sle(FEES[t])} by mobile money</span>
+                    <span className={`mt-0.5 block text-xs ${featured ? "text-white/55" : "text-muted"}`}>Express (1 week) £{EXPRESS_FEES[t]} · ≈ {sle(FEES[t])} by mobile money</span>
                   </span>
                   <span className={`flex-shrink-0 text-right ${featured ? "pt-5" : ""}`}>
                     <span className={`block font-display text-[1.7rem] font-semibold leading-none tracking-tight ${featured ? "text-white" : "text-green-dark"}`}>
@@ -337,7 +337,7 @@ export default function Landing() {
             })}
           </div>
           <p className="mx-auto mt-6 max-w-2xl text-center text-xs leading-relaxed text-muted">
-            Fees are in pounds sterling and are non-refundable. Leone amounts are an estimate at £1 = Le {SLE_PER_GBP}; the exact amount is shown when you pay.
+            Prices shown are for Standard service (4–8 weeks); Express (1 week) has its own price. Fees are in pounds sterling and are non-refundable. Leone amounts are an estimate at £1 = Le {SLE_PER_GBP}; the exact amount is shown when you pay.
           </p>
         </div>
       </section>

@@ -5,6 +5,7 @@ import Card from "../../components/Card";
 import { DocumentList } from "../../components/DocumentUploader";
 import { StaffIssued } from "../../components/IssuedDocuments";
 import { fieldLabel } from "../../data/formSchemas";
+import { expectedBy } from "../../data/payments";
 import StatusPill from "../../components/StatusPill";
 import Modal from "../../components/Modal";
 import EmptyState from "../../components/EmptyState";
@@ -52,13 +53,21 @@ export default function AdminConsular() {
               return (
                 <Card key={c.id} className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="font-medium text-charcoal">
-                      {c.type} — <span className="font-mono">{c.caseRef}</span>
+                    <div className="flex flex-wrap items-center gap-2 font-medium text-charcoal">
+                      <span>{c.type} — <span className="font-mono">{c.caseRef}</span></span>
+                      {c.speed?.key === "express" && (
+                        <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-green-dark">Express</span>
+                      )}
                     </div>
                     <div className="text-xs text-muted">
                       {member?.fullName || "Unknown member"} · Submitted{" "}
                       {new Date(c.submittedAt).toLocaleDateString("en-GB")}
                     </div>
+                    {c.speed && !["Completed", "Withdrawn", "Rejected"].includes(c.status) && (
+                      <div className="mt-1 text-xs font-medium text-charcoal">
+                        {c.speed.label} ({c.speed.time}) · due {expectedBy(c)}
+                      </div>
+                    )}
                     {c.delivery && (
                       <div className="mt-1 text-xs font-medium text-charcoal">
                         {c.delivery.method === "post" ? `Deliver to: ${c.delivery.address}` : "Member will collect from the High Commission"}

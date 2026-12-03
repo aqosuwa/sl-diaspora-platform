@@ -505,7 +505,7 @@ export function AppProvider({ children }) {
       },
 
       // ---------- consular ----------
-      submitConsularCase(memberId, { type, notes, details, payment, documents, softCopyConsent, delivery, declaration }) {
+      submitConsularCase(memberId, { type, notes, details, payment, documents, softCopyConsent, delivery, declaration, speed }) {
         const prefix = CASE_PREFIX[type] || "CASE";
         const newCase = {
           id: makeId("case"),
@@ -521,6 +521,7 @@ export function AppProvider({ children }) {
           ...(softCopyConsent ? { softCopyConsent } : {}),
           ...(delivery ? { delivery } : {}),
           ...(declaration ? { declaration } : {}),
+          ...(speed ? { speed } : {}),
           timeline: [
             {
               status: "Submitted",
