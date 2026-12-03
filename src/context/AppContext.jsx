@@ -567,12 +567,10 @@ export function AppProvider({ children }) {
                       at: new Date().toISOString(),
                       note:
                         c.payment && c.payment.status === "Paid"
-                          ? "Cancelled by you. Your refund will be returned to the original payment method within 5–10 working days."
+                          ? "Cancelled by you. Application fees are non-refundable."
                           : "Cancelled by you.",
                     },
                   ],
-                  payment:
-                    c.payment && c.payment.status === "Paid" ? { ...c.payment, status: "Refund pending" } : c.payment,
                 }
               : c
           )

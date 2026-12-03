@@ -138,4 +138,5 @@ export const SOFT_COPY_CONSENT =
 export const APPLICATION_DECLARATIONS = [
   "The information I have given is true and complete to the best of my knowledge, and the documents I have uploaded are genuine. I understand that false or misleading information may lead to my application being refused.",
   "I consent to the Sierra Leone High Commission, UK storing and using the information and documents in this application, and sharing them with the relevant authorities in Sierra Leone, only to process this application.",
+  "I understand that the application fee is non-refundable, including if I cancel my application or it is refused.",
 ];

@@ -575,7 +575,7 @@ export default function Consular() {
             </div>
             <div className="rounded-2xl bg-[#f5f8f6] p-4 ring-1 ring-green-dark/[0.06]">
               <p className="text-sm font-semibold text-charcoal">Declaration</p>
-              <p className="mt-0.5 text-xs text-muted">Please read and tick both before you pay.</p>
+              <p className="mt-0.5 text-xs text-muted">Please read and tick each statement before you pay.</p>
               <div className="mt-3 space-y-3">
                 {APPLICATION_DECLARATIONS.map((text, i) => (
                   <label key={i} className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-charcoal">
@@ -680,7 +680,7 @@ export default function Consular() {
             </p>
             {cancelling.payment?.status === "Paid" && (
               <p className="rounded-xl bg-cream px-3 py-2 text-sm text-charcoal">
-                Your payment of {gbp(cancelling.payment.amount)} will be refunded to the original payment method within 5–10 working days.
+                The {gbp(cancelling.payment.amount)} fee you paid is non-refundable, as agreed when you applied.
               </p>
             )}
             <div className="flex flex-col gap-2 sm:flex-row">

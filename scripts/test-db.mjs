@@ -114,7 +114,7 @@ await as(aminata, async () => {
   ok((await q("select data->>'status' s from consular_cases where id='case_t'"))[0].s === "Submitted", "member cannot mark a case Completed");
   await q(`update consular_cases set data = data || '{"status":"Withdrawn","payment":{"status":"Refund pending","amount":60}}' where id='case_t'`);
   const w = (await q("select data from consular_cases where id='case_t'"))[0].data;
-  ok(w.status === "Withdrawn" && w.payment.status === "Refund pending", "member can withdraw and refund is recorded");
+  ok(w.status === "Withdrawn" && w.payment.status === "Paid", "member can cancel; the fee stays paid (non-refundable)");
 
   await q(`insert into jobs (id, data) values ('job_t', '{"id":"job_t","title":"Test job","status":"published","applicants":["mem_9"]}')`);
   const j = (await q("select member_id, data from jobs where id='job_t'"))[0];

@@ -229,11 +229,8 @@ begin
   if new.data ->> 'status' is distinct from old.data ->> 'status' and new.data ->> 'status' <> 'Withdrawn' then
     new.data := jsonb_set(new.data, '{status}', old.data -> 'status');
   end if;
-  -- Payment can only move from Paid to Refund pending (when withdrawing).
-  if new.data -> 'payment' is distinct from old.data -> 'payment'
-     and not (old.data -> 'payment' ->> 'status' = 'Paid' and new.data -> 'payment' ->> 'status' = 'Refund pending') then
-    new.data := public.keep_keys(new.data, old.data, array['payment']);
-  end if;
+  -- Fees are non-refundable: members can't change payment details.
+  new.data := public.keep_keys(new.data, old.data, array['payment']);
   return new;
 end $$;
 

@@ -337,7 +337,7 @@ export default function Landing() {
             })}
           </div>
           <p className="mx-auto mt-6 max-w-2xl text-center text-xs leading-relaxed text-muted">
-            Fees are in pounds sterling. Leone amounts are an estimate at £1 = Le {SLE_PER_GBP}; the exact amount is shown when you pay.
+            Fees are in pounds sterling and are non-refundable. Leone amounts are an estimate at £1 = Le {SLE_PER_GBP}; the exact amount is shown when you pay.
           </p>
         </div>
       </section>
