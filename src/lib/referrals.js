@@ -167,3 +167,12 @@ export function proReferrals(referrals, pro, members, alreadyViews) {
 export function categoryLabel(r) {
   return r?.category === "Other" && r.otherCategory ? `Other: ${r.otherCategory}` : r?.category;
 }
+
+// Shown wherever members look for professionals, and agreed to before a request.
+export const PROFESSIONAL_DISCLAIMER =
+  "Professionals on Diaspora Connect are independent. The High Commission checks their identity and professional registration, but does not provide, supervise or guarantee their advice or services, and is not responsible for them. Any advice, agreement or fee is between you and the professional.";
+
+const HEALTH = ["GP / Doctor", "Dentist", "Mental Health / Therapist"];
+export const isHealthCategory = (c) => HEALTH.includes(c);
+export const EMERGENCY_NOTE =
+  "This is not an emergency service. In a medical emergency call 999. For urgent medical advice call NHS 111. If you are struggling to cope, you can call Samaritans free on 116 123, any time.";

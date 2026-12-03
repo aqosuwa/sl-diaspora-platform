@@ -20,6 +20,9 @@ import {
   countByCategory,
   categoryNoun,
   categoryLabel,
+  PROFESSIONAL_DISCLAIMER,
+  EMERGENCY_NOTE,
+  isHealthCategory,
   proBonoUsedFor,
 } from "../../lib/referrals";
 import { gbp } from "../../data/payments";
@@ -38,11 +41,13 @@ function NewRequestModal({ open, onClose, initial }) {
     e.preventDefault();
     if (form.category === "Other" && !(form.otherCategory || "").trim()) return setError("You chose \"Other\". Please say what kind of professional you need.");
     if (!form.description.trim()) return setError("Tell the professional briefly what you need help with.");
-    const { otherCategory, ...rest } = form;
+    if (!form.disclaimerAccepted) return setError("Please confirm you understand the notice above the send button.");
+    const { otherCategory, disclaimerAccepted, ...rest } = form;
     actions.submitReferral(currentMember.id, {
       ...rest,
       ...(form.category === "Other" ? { otherCategory: otherCategory.trim() } : {}),
       description: form.description.trim(),
+      disclaimerAcceptedAt: new Date().toISOString(),
     });
     onClose(true);
   }
@@ -117,8 +122,18 @@ function NewRequestModal({ open, onClose, initial }) {
               : `There are no verified ${categoryNoun(form.category, 2)} in ${where} yet. Send it anyway and a caseworker will find someone for you.`}
           </span>
         </div>
+        {isHealthCategory(form.category) && (
+          <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{EMERGENCY_NOTE}</p>
+        )}
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-[#fbf3dc] px-3.5 py-3 text-xs leading-relaxed text-charcoal ring-1 ring-gold/30">
+          <input type="checkbox" checked={!!form.disclaimerAccepted} onChange={(e) => set("disclaimerAccepted", e.target.checked)} className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#0a4d36]" />
+          <span>
+            <span className="block text-sm font-medium">I understand</span>
+            {PROFESSIONAL_DISCLAIMER}
+          </span>
+        </label>
         {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        <button type="submit" className="btn-primary w-full">
+        <button type="submit" disabled={!form.disclaimerAccepted} className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50">
           <Icon name="lock" size={15} /> Send confidentially
         </button>
       </form>
@@ -322,6 +337,13 @@ export default function Referrals() {
           <Icon name="lock" size={13} /> Professionals see your request without your name until you choose them.
         </span>
       </PageHeader>
+
+      <div className="mt-4 flex gap-3 rounded-2xl bg-white px-4 py-3 text-xs leading-relaxed text-charcoal ring-1 ring-green-dark/[0.08]">
+        <span className="mt-0.5 flex-shrink-0 text-gold-dark"><Icon name="alert" size={16} /></span>
+        <span>
+          <strong className="font-semibold">Please note:</strong> {PROFESSIONAL_DISCLAIMER} <strong className="font-semibold">{EMERGENCY_NOTE}</strong>
+        </span>
+      </div>
 
       {sentNotice && (
         <div role="status" className="mt-4 flex items-start justify-between gap-3 rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-dark ring-1 ring-green/15">

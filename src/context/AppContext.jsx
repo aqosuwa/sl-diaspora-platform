@@ -599,7 +599,7 @@ export function AppProvider({ children }) {
       },
 
       // ---------- referrals ----------
-      submitReferral(memberId, { category, otherCategory, country, city, urgency, hardship, description }) {
+      submitReferral(memberId, { category, otherCategory, country, city, urgency, hardship, description, disclaimerAcceptedAt }) {
         const id = makeId("ref");
         const now = new Date().toISOString();
         setState((prev) => {
@@ -610,6 +610,7 @@ export function AppProvider({ children }) {
             memberId,
             category,
             ...(otherCategory ? { otherCategory } : {}),
+            ...(disclaimerAcceptedAt ? { disclaimerAcceptedAt } : {}),
             country,
             city: city || "",
             urgency: urgency || "routine",
