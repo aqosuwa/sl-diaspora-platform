@@ -133,3 +133,9 @@ export async function deleteIssuedDocument(doc) {
 // soft copy when the member asks for it and consents.
 export const SOFT_COPY_CONSENT =
   "I ask the High Commission to upload a digital copy of my issued document to my Diaspora Connect account so I can download it, for example if I need it urgently while travelling. I understand it is stored securely but that no online system is completely free of risk, and that I can withdraw this consent at any time, after which the copy will be removed.";
+
+// What every applicant confirms before paying. Saved with the application.
+export const APPLICATION_DECLARATIONS = [
+  "The information I have given is true and complete to the best of my knowledge, and the documents I have uploaded are genuine. I understand that false or misleading information may lead to my application being refused.",
+  "I consent to the Sierra Leone High Commission, UK storing and using the information and documents in this application, and sharing them with the relevant authorities in Sierra Leone, only to process this application.",
+];

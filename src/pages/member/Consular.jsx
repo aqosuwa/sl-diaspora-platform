@@ -4,7 +4,8 @@ import { useApp } from "../../context/AppContext";
 import { CASE_TYPES, CONSULAR_FORM_SCHEMAS, REQUIRED_DOCUMENTS, serviceIcon } from "../../data/formSchemas";
 import DocumentUploader, { DocumentList } from "../../components/DocumentUploader";
 import { MemberIssued, SoftCopyConsent } from "../../components/IssuedDocuments";
-import { PHYSICAL_TYPES, SOFT_COPY_CONSENT } from "../../lib/files";
+import { PHYSICAL_TYPES, SOFT_COPY_CONSENT, APPLICATION_DECLARATIONS, formatSize } from "../../lib/files";
+import { listDrafts, saveDraft, removeDraft, hasContent } from "../../lib/drafts";
 import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
 import EmptyState from "../../components/EmptyState";
@@ -101,6 +102,15 @@ export default function Consular() {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState(CASE_TYPES[0]);
   const [softCopy, setSoftCopy] = useState(false);
+  const [delivery, setDelivery] = useState({ method: "collect", address: "" });
+  const [agreed, setAgreed] = useState([]); // declarations ticked on the review step
+  const [declaredAt, setDeclaredAt] = useState(null);
+  const [draftId, setDraftId] = useState(null);
+  const [drafts, setDrafts] = useState(() => listDrafts(currentMember.id));
+  const [filesDropped, setFilesDropped] = useState(false);
+  const [cancelling, setCancelling] = useState(null); // submitted case to cancel
+  const [discarding, setDiscarding] = useState(null); // draft to cancel
+  const [changingDelivery, setChangingDelivery] = useState(null); // case whose delivery is being changed
   const [details, setDetails] = useState(emptyDetailsFor(CASE_TYPES[0]));
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
@@ -145,8 +155,13 @@ export default function Consular() {
       setError(`Please upload "${missingDoc.label}" before continuing.`);
       return;
     }
+    if (delivery.method === "post" && !delivery.address.trim()) {
+      setError("Enter the UK address to deliver to, or choose to collect it.");
+      return;
+    }
     setError("");
-    setStep("payment");
+    setAgreed([]);
+    setStep("review");
   }
 
   function handlePaid(payment) {
@@ -156,14 +171,59 @@ export default function Consular() {
       ...extras.map(({ id, ...d }) => ({ ...d, label: "Additional document" })),
     ];
     const softCopyConsent = PHYSICAL_TYPES.includes(type) && softCopy ? { at: new Date().toISOString(), text: SOFT_COPY_CONSENT } : null;
-    const created = actions.submitConsularCase(currentMember.id, { type, notes, details, payment, documents, softCopyConsent });
+    const created = actions.submitConsularCase(currentMember.id, {
+      type,
+      notes,
+      details,
+      payment,
+      documents,
+      softCopyConsent,
+      delivery: delivery.method === "post" ? { method: "post", address: delivery.address.trim() } : { method: "collect" },
+      declaration: { at: declaredAt || new Date().toISOString(), statements: APPLICATION_DECLARATIONS },
+    });
+    if (draftId) removeDraft(currentMember.id, draftId);
+    setDraftId(null);
     setDoneCase(created);
     setStep("done");
   }
 
+  function continueDraft(d) {
+    setType(d.type);
+    setDetails({ ...emptyDetailsFor(d.type), ...(d.details || {}) });
+    setDocs(d.docs || {});
+    setExtras(d.extras || []);
+    setNotes(d.notes || "");
+    setSoftCopy(!!d.softCopy);
+    setDelivery(d.delivery || { method: "collect", address: "" });
+    setFilesDropped(!!d.filesDropped);
+    setDraftId(d.id);
+    setError("");
+    setStep("details");
+    setDoneCase(null);
+    setOpen(true);
+  }
+
+  // Keep unfinished applications so the member can continue later.
+  useEffect(() => {
+    const sync = () => setDrafts(listDrafts(currentMember.id));
+    window.addEventListener("dc-drafts", sync);
+    return () => window.removeEventListener("dc-drafts", sync);
+  }, [currentMember.id]);
+  useEffect(() => {
+    if (!open || step === "done" || !hasContent({ details, docs, extras, notes })) return undefined;
+    const t = setTimeout(() => {
+      const id = saveDraft(currentMember.id, { id: draftId, type, details, docs, extras, notes, softCopy, delivery });
+      if (!draftId) setDraftId(id);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [open, step, type, details, docs, extras, notes, softCopy, delivery, draftId, currentMember.id]);
+
   function openNew(t) {
     changeType(t || CASE_TYPES[0]);
     setSoftCopy(false);
+    setDelivery({ method: "collect", address: "" });
+    setDraftId(null);
+    setFilesDropped(false);
     setNotes("");
     setStep("details");
     setDoneCase(null);
@@ -182,7 +242,11 @@ export default function Consular() {
   }, [params]);
 
   function closeModal() {
+    if (step !== "done" && hasContent({ details, docs, extras, notes })) {
+      saveDraft(currentMember.id, { id: draftId, type, details, docs, extras, notes, softCopy, delivery });
+    }
     setOpen(false);
+    setDraftId(null);
     if (step === "done") {
       setNotes("");
       changeType(CASE_TYPES[0]);
@@ -216,6 +280,35 @@ export default function Consular() {
         ))}
       </div>
 
+      {drafts.length > 0 && (
+        <div className="mt-8">
+          <h2 className="text-[15px] font-semibold text-charcoal">Not submitted yet</h2>
+          <p className="text-xs text-muted">Saved on this device. Continue where you left off, or cancel the application.</p>
+          <div className="mt-3 space-y-3">
+            {drafts.map((d) => (
+              <div key={d.id} className="flex flex-wrap items-center gap-3 rounded-[1.2rem] bg-white px-4 py-3.5 ring-1 ring-gold/30">
+                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold-dark">
+                  <Icon name={serviceIcon(d.type)} size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-charcoal">{d.type}</p>
+                  <p className="text-xs text-muted">
+                    Saved {new Date(d.savedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    {d.filesDropped ? " · you'll need to attach your documents again" : ""}
+                  </p>
+                </div>
+                <button onClick={() => continueDraft(d)} className="rounded-full bg-green-dark px-4 py-2 text-xs font-semibold text-white transition hover:bg-green">
+                  Continue application
+                </button>
+                <button onClick={() => setDiscarding(d)} className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-red-700 ring-1 ring-red-200 transition hover:bg-red-50">
+                  Cancel application
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="mt-8 space-y-4">
         {myCases.length === 0 ? (
           <EmptyState
@@ -236,17 +329,25 @@ export default function Consular() {
                 <div className="flex items-center gap-2">
                   <StatusPill status={c.status} />
                   {c.status !== "Withdrawn" && c.status !== "Completed" && (
-                    <button
-                      onClick={() => actions.withdrawConsularCase(c.id)}
-                      className="text-xs font-medium text-red-600 hover:underline"
-                    >
-                      Withdraw
+                    <button onClick={() => setCancelling(c)} className="text-xs font-medium text-red-600 hover:underline">
+                      Cancel application
                     </button>
                   )}
                 </div>
               </div>
 
               <MemberIssued kase={c} />
+              {c.delivery && (
+                <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                  <Icon name={c.delivery.method === "post" ? "home" : "passport"} size={13} className="text-green" />
+                  {c.delivery.method === "post" ? `Delivery to ${c.delivery.address}` : "Collect from the High Commission"}
+                  {!c.issued && !["Withdrawn", "Completed", "Rejected"].includes(c.status) && (
+                    <button type="button" onClick={() => setChangingDelivery({ caseId: c.id, method: c.delivery.method, address: c.delivery.address || "" })} className="font-semibold text-green hover:underline">
+                      Change
+                    </button>
+                  )}
+                </p>
+              )}
               <SoftCopyConsent kase={c} />
 
               {c.details && Object.keys(c.details).length > 0 && (
@@ -311,14 +412,16 @@ export default function Consular() {
       <Modal
         open={open}
         onClose={closeModal}
-        title={step === "done" ? "Application submitted" : step === "payment" ? "Pay application fee" : type}
+        title={step === "done" ? "Application submitted" : step === "payment" ? "Pay application fee" : step === "review" ? "Check your application" : type}
         wide
       >
         {step !== "done" && (
           <ol className="mb-4 flex items-center gap-2 text-xs font-semibold">
             <li className={step === "details" ? "text-green" : "text-mute"}>1 Details</li>
             <li className="text-mute">›</li>
-            <li className={step === "payment" ? "text-green" : "text-mute"}>2 Payment</li>
+            <li className={step === "review" ? "text-green" : "text-mute"}>2 Review</li>
+            <li className="text-mute">›</li>
+            <li className={step === "payment" ? "text-green" : "text-mute"}>3 Payment</li>
           </ol>
         )}
 
@@ -358,16 +461,156 @@ export default function Consular() {
               </label>
             )}
 
+            <div>
+              <span className="mb-1.5 block text-[13px] font-medium text-charcoal">How would you like to receive it?</span>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[
+                  ["collect", "Collect it", "From the High Commission in London. Bring photo ID."],
+                  ["post", "Deliver it", "Sent to a UK address by tracked post."],
+                ].map(([m, title, sub]) => (
+                  <label
+                    key={m}
+                    className={`flex cursor-pointer items-start gap-3 rounded-2xl px-3.5 py-3 text-sm ring-1 transition ${delivery.method === m ? "bg-green-50 ring-green/40" : "bg-white ring-green-dark/10 hover:bg-cream"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="delivery"
+                      checked={delivery.method === m}
+                      onChange={() => setDelivery((d) => ({ method: m, address: d.address || details.currentAddress || "" }))}
+                      className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#0a4d36]"
+                    />
+                    <span>
+                      <span className="block font-medium text-charcoal">{title}</span>
+                      <span className="block text-xs text-muted">{sub}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {delivery.method === "post" && (
+                <div className="mt-3">
+                  <Field label="Delivery address in the UK">
+                    <Textarea rows={3} value={delivery.address} onChange={(e) => setDelivery((d) => ({ ...d, address: e.target.value }))} />
+                  </Field>
+                </div>
+              )}
+            </div>
+
+            {filesDropped && (
+              <p className="rounded-xl bg-[#fbf3dc] px-3 py-2 text-sm text-charcoal">
+                Your answers were saved, but your documents were too large to keep on this device. Please attach them again.
+              </p>
+            )}
+
             {error && <p className="text-sm text-red-600">{error}</p>}
 
             <button type="submit" className="btn-primary w-full">
-              Continue to payment · {gbp(FEES[type])}
+              Review application
             </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <button type="button" onClick={closeModal} className="font-semibold text-green hover:underline">
+                Save and continue later
+              </button>
+              {draftId && (
+                <button
+                  type="button"
+                  onClick={() => setDiscarding({ id: draftId, type, fromModal: true })}
+                  className="font-semibold text-red-700 hover:underline"
+                >
+                  Cancel application
+                </button>
+              )}
+            </div>
           </form>
         )}
 
+        {step === "review" && (
+          <div className="space-y-4">
+            <p className="rounded-xl bg-[#fbf3dc] px-3 py-2 text-sm text-charcoal">
+              Please check everything carefully. If something is wrong, choose <strong>Edit details</strong> to correct it before you pay.
+            </p>
+            <div className="rounded-2xl ring-1 ring-green-dark/10">
+              <div className="flex items-center justify-between border-b border-green-dark/10 px-4 py-3">
+                <p className="text-sm font-semibold text-charcoal">{type}</p>
+                <span className="text-sm font-semibold text-green-dark">{gbp(FEES[type])}</span>
+              </div>
+              <dl className="divide-y divide-green-dark/[0.06] text-sm">
+                {schema
+                  .filter((f) => details[f.key] !== "" && details[f.key] != null)
+                  .map((f) => (
+                    <div key={f.key} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+                      <dt className="text-muted">{f.label}</dt>
+                      <dd className="whitespace-pre-wrap break-words font-medium text-charcoal">
+                        {f.type === "checkbox" ? (details[f.key] ? "Yes" : "No") : f.type === "date" && details[f.key] ? new Date(details[f.key]).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : String(details[f.key])}
+                      </dd>
+                    </div>
+                  ))}
+                <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+                  <dt className="text-muted">How you'll receive it</dt>
+                  <dd className="whitespace-pre-wrap font-medium text-charcoal">
+                    {delivery.method === "post" ? `Delivered to:\n${delivery.address}` : "Collect from the High Commission"}
+                  </dd>
+                </div>
+                {PHYSICAL_TYPES.includes(type) && (
+                  <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+                    <dt className="text-muted">Soft copy</dt>
+                    <dd className="font-medium text-charcoal">{softCopy ? "Yes, with your consent" : "No"}</dd>
+                  </div>
+                )}
+                <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+                  <dt className="text-muted">Documents</dt>
+                  <dd className="font-medium text-charcoal">
+                    {[...(REQUIRED_DOCUMENTS[type] || []).filter((d) => docs[d.key]).map((d) => `${d.label}: ${docs[d.key].name} (${formatSize(docs[d.key].size)})`), ...extras.map((d) => `Additional: ${d.name}`)].map((line) => (
+                      <span key={line} className="block">{line}</span>
+                    ))}
+                    {!Object.keys(docs).length && !extras.length && <span className="text-muted">None attached</span>}
+                  </dd>
+                </div>
+                {notes.trim() && (
+                  <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+                    <dt className="text-muted">Notes</dt>
+                    <dd className="whitespace-pre-wrap font-medium text-charcoal">{notes}</dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+            <div className="rounded-2xl bg-[#f5f8f6] p-4 ring-1 ring-green-dark/[0.06]">
+              <p className="text-sm font-semibold text-charcoal">Declaration</p>
+              <p className="mt-0.5 text-xs text-muted">Please read and tick both before you pay.</p>
+              <div className="mt-3 space-y-3">
+                {APPLICATION_DECLARATIONS.map((text, i) => (
+                  <label key={i} className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-charcoal">
+                    <input
+                      type="checkbox"
+                      checked={agreed.includes(i)}
+                      onChange={(e) => setAgreed((a) => (e.target.checked ? [...a, i] : a.filter((x) => x !== i)))}
+                      className="mt-1 h-4 w-4 flex-shrink-0 accent-[#0a4d36]"
+                    />
+                    <span>{text}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button type="button" onClick={() => setStep("details")} className="btn-secondary flex-1">
+                Edit details
+              </button>
+              <button
+                type="button"
+                disabled={agreed.length < APPLICATION_DECLARATIONS.length}
+                onClick={() => {
+                  setDeclaredAt(new Date().toISOString());
+                  setStep("payment");
+                }}
+                className="btn-primary flex-1 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Confirm and pay · {gbp(FEES[type])}
+              </button>
+            </div>
+          </div>
+        )}
+
         {step === "payment" && (
-          <PaymentPanel amount={FEES[type]} onPaid={handlePaid} onBack={() => setStep("details")} />
+          <PaymentPanel amount={FEES[type]} onPaid={handlePaid} onBack={() => setStep("review")} />
         )}
 
         {step === "done" && doneCase && (
@@ -400,6 +643,89 @@ export default function Consular() {
               <button onClick={closeModal} className="btn-primary">Done</button>
             </div>
           </div>
+        )}
+      </Modal>
+
+      <Modal open={!!discarding} onClose={() => setDiscarding(null)} title="Cancel this application?">
+        {discarding && (
+          <div className="space-y-4">
+            <p className="text-sm text-charcoal">
+              Your unfinished {discarding.type.toLowerCase()} application and anything you attached will be deleted. Nothing has been paid.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button onClick={() => setDiscarding(null)} className="btn-secondary flex-1">Keep it</button>
+              <button
+                onClick={() => {
+                  removeDraft(currentMember.id, discarding.id);
+                  if (discarding.fromModal) {
+                    setOpen(false);
+                    setDraftId(null);
+                  }
+                  setDiscarding(null);
+                }}
+                className="flex-1 rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Cancel application
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={!!cancelling} onClose={() => setCancelling(null)} title="Cancel this application?">
+        {cancelling && (
+          <div className="space-y-4">
+            <p className="text-sm text-charcoal">
+              Your {cancelling.type.toLowerCase()} application <span className="font-mono">{cancelling.caseRef}</span> will be cancelled and caseworkers will stop working on it.
+            </p>
+            {cancelling.payment?.status === "Paid" && (
+              <p className="rounded-xl bg-cream px-3 py-2 text-sm text-charcoal">
+                Your payment of {gbp(cancelling.payment.amount)} will be refunded to the original payment method within 5–10 working days.
+              </p>
+            )}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button onClick={() => setCancelling(null)} className="btn-secondary flex-1">Keep application</button>
+              <button
+                onClick={() => {
+                  actions.withdrawConsularCase(cancelling.id);
+                  setCancelling(null);
+                }}
+                className="flex-1 rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Cancel application
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={!!changingDelivery} onClose={() => setChangingDelivery(null)} title="How you'll receive it">
+        {changingDelivery && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (changingDelivery.method === "post" && !changingDelivery.address.trim()) return;
+              actions.setCaseDelivery(
+                changingDelivery.caseId,
+                changingDelivery.method === "post" ? { method: "post", address: changingDelivery.address.trim() } : { method: "collect" }
+              );
+              setChangingDelivery(null);
+            }}
+            className="space-y-4"
+          >
+            <Field label="Choose">
+              <Select value={changingDelivery.method} onChange={(e) => setChangingDelivery((c) => ({ ...c, method: e.target.value }))}>
+                <option value="collect">Collect from the High Commission</option>
+                <option value="post">Deliver to a UK address</option>
+              </Select>
+            </Field>
+            {changingDelivery.method === "post" && (
+              <Field label="Delivery address in the UK">
+                <Textarea rows={3} value={changingDelivery.address} onChange={(e) => setChangingDelivery((c) => ({ ...c, address: e.target.value }))} />
+              </Field>
+            )}
+            <button type="submit" className="btn-primary w-full">Save</button>
+          </form>
         )}
       </Modal>
 

@@ -72,13 +72,6 @@ export const CONSULAR_FORM_SCHEMAS = {
       options: ["Expiring soon", "Already expired", "Damaged", "Lost or stolen", "Change of details"],
       required: true,
     },
-    {
-      key: "collection",
-      label: "Collection method",
-      type: "select",
-      options: ["Collect at the High Commission", "Post to my UK address"],
-      required: true,
-    },
   ],
   "Visa Application": [
     { key: "fullName", label: "Full legal name", type: "text", required: true },

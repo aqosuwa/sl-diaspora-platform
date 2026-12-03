@@ -345,6 +345,8 @@ await as(aminata, async () => {
   ok((await q("select id from storage.objects where name='mem_1/case_iss/issued/certificate.pdf'")).length === 1, "the member can download their finished document");
   await q(`update consular_cases set data = data || '{"issuedDocuments":[]}' where id='case_iss'`);
   ok((await q("select jsonb_array_length(data->'issuedDocuments') n from consular_cases where id='case_iss'"))[0].n === 1, "members can't remove or change issued documents");
+  await q(`update consular_cases set data = data || '{"declaration":{"at":"2020-01-01"}}' where id='case_iss'`);
+  ok(!(await q("select data from consular_cases where id='case_iss'"))[0].data.declaration, "members can't add or change a signed declaration afterwards");
   ok(await fails(`insert into consular_cases (id, data) values ('case_fake', '{"id":"case_fake","type":"Birth Certificate","issuedDocuments":[{"id":"x"}]}')`) ||
      !(await q("select data from consular_cases where id='case_fake'"))[0]?.data.issuedDocuments, "members can't create an application with issued documents");
 });

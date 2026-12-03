@@ -505,7 +505,7 @@ export function AppProvider({ children }) {
       },
 
       // ---------- consular ----------
-      submitConsularCase(memberId, { type, notes, details, payment, documents, softCopyConsent }) {
+      submitConsularCase(memberId, { type, notes, details, payment, documents, softCopyConsent, delivery, declaration }) {
         const prefix = CASE_PREFIX[type] || "CASE";
         const newCase = {
           id: makeId("case"),
@@ -519,6 +519,8 @@ export function AppProvider({ children }) {
           payment: payment || null,
           documents: (documents || []).map((d, i) => ({ ...d, id: makeId("doc") })),
           ...(softCopyConsent ? { softCopyConsent } : {}),
+          ...(delivery ? { delivery } : {}),
+          ...(declaration ? { declaration } : {}),
           timeline: [
             {
               status: "Submitted",
@@ -565,8 +567,8 @@ export function AppProvider({ children }) {
                       at: new Date().toISOString(),
                       note:
                         c.payment && c.payment.status === "Paid"
-                          ? "Withdrawn by member. Refund will be returned to the original payment method within 5–10 working days."
-                          : "Withdrawn by member.",
+                          ? "Cancelled by you. Your refund will be returned to the original payment method within 5–10 working days."
+                          : "Cancelled by you.",
                     },
                   ],
                   payment:
@@ -874,6 +876,10 @@ export function AppProvider({ children }) {
         );
       },
 
+      // Collect from the High Commission, or delivered to an address.
+      setCaseDelivery(caseId, delivery) {
+        update("consularCases", (list) => list.map((c) => (c.id === caseId ? { ...c, delivery } : c)));
+      },
       // The member asks for (or stops wanting) a soft copy of a passport, ID or travel certificate.
       setSoftCopyConsent(caseId, consent) {
         const at = new Date().toISOString();

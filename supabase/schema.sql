@@ -223,7 +223,7 @@ begin
   end if;
   new.member_id := old.member_id;
   -- Documents and details the Commission issues are the Commission's alone.
-  new.data := public.keep_keys(new.data, old.data, array['issuedDocuments', 'issued']);
+  new.data := public.keep_keys(new.data, old.data, array['issuedDocuments', 'issued', 'declaration']);
   new.data := new.data || jsonb_build_object('memberId', old.data -> 'memberId', 'id', old.data -> 'id', 'caseRef', old.data -> 'caseRef', 'type', old.data -> 'type');
   -- Members can only withdraw; every other status change is the Commission's.
   if new.data ->> 'status' is distinct from old.data ->> 'status' and new.data ->> 'status' <> 'Withdrawn' then

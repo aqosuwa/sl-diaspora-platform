@@ -297,7 +297,7 @@ export default function PaymentPanel({ amount, onPaid, onBack }) {
       )}
 
       <button type="button" onClick={onBack} className="mt-4 text-sm font-medium text-blue hover:underline">
-        ← Back to application details
+        ← Back to review
       </button>
       <p className="mt-4 text-xs text-mute">Payments are encrypted. Card details are never stored.</p>
     </div>

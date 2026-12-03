@@ -154,7 +154,7 @@ export function StaffIssued({ kase }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [recording, setRecording] = useState(false);
-  const [form, setForm] = useState({ expiry: "", collection: "collect", tracking: "" });
+  const [form, setForm] = useState({ expiry: "", collection: kase.delivery?.method === "post" ? "post" : "collect", tracking: "" });
   const docs = kase.issuedDocuments || [];
 
   async function upload(e) {

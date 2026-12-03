@@ -58,6 +58,16 @@ export default function AdminConsular() {
                       {member?.fullName || "Unknown member"} · Submitted{" "}
                       {new Date(c.submittedAt).toLocaleDateString("en-GB")}
                     </div>
+                    {c.delivery && (
+                      <div className="mt-1 text-xs font-medium text-charcoal">
+                        {c.delivery.method === "post" ? `Deliver to: ${c.delivery.address}` : "Member will collect from the High Commission"}
+                      </div>
+                    )}
+                    {c.declaration && (
+                      <div className="mt-0.5 text-[11px] text-muted">
+                        Declaration and consent signed {new Date(c.declaration.at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      </div>
+                    )}
                     {c.details && Object.keys(c.details).length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-charcoal/80">
                         {Object.entries(c.details)
