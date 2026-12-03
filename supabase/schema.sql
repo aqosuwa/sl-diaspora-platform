@@ -16,7 +16,7 @@ begin
   foreach t in array array[
     'members', 'professionals', 'jobs', 'businesses', 'consular_cases', 'referrals',
     'events', 'news', 'youth_posts', 'staff', 'chat_messages', 'reports',
-    'audit_log', 'broadcasts', 'site_settings', 'alerts'
+    'audit_log', 'broadcasts', 'site_settings', 'alerts', 'job_applications'
   ] loop
     execute format(
       'create table if not exists public.%I (
@@ -394,7 +394,7 @@ begin
   foreach t in array array[
     'members', 'professionals', 'jobs', 'businesses', 'consular_cases', 'referrals',
     'events', 'news', 'youth_posts', 'staff', 'chat_messages', 'reports',
-    'audit_log', 'broadcasts', 'site_settings', 'alerts'
+    'audit_log', 'broadcasts', 'site_settings', 'alerts', 'job_applications'
   ] loop
     execute format('drop trigger if exists touch_updated_at on public.%I', t);
     execute format('create trigger touch_updated_at before update on public.%I for each row execute function public.touch_updated_at()', t);
@@ -420,6 +420,31 @@ begin
   return old;
 end $$;
 
+-- Job applications: always the applicant's own; the job's poster may only change the status.
+create or replace function public.guard_job_applications() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  me text := public.current_member_id();
+  poster text;
+begin
+  if public.is_backend_session() or public.is_staff() then return new; end if;
+  if tg_op = 'INSERT' then
+    if me is null or not public.member_is_active() then
+      raise exception 'Only active members can apply';
+    end if;
+    new.member_id := me;
+    new.data := (new.data - 'statusAt') || jsonb_build_object('id', new.id, 'memberId', me, 'status', 'Submitted', 'submittedAt', now());
+    return new;
+  end if;
+  select j.member_id into poster from jobs j where j.id = old.data ->> 'jobId';
+  if poster is not null and poster = me then
+    new.member_id := old.member_id;
+    new.data := old.data || jsonb_build_object('status', new.data -> 'status', 'statusAt', now());
+    return new;
+  end if;
+  return old;
+end $$;
+
 drop trigger if exists guard on public.members;
 create trigger guard before update on public.members for each row execute function public.guard_members();
 drop trigger if exists guard on public.consular_cases;
@@ -440,6 +465,8 @@ drop trigger if exists guard on public.staff;
 create trigger guard before insert or update on public.staff for each row execute function public.guard_staff();
 drop trigger if exists guard on public.alerts;
 create trigger guard before insert or update on public.alerts for each row execute function public.guard_alerts();
+drop trigger if exists guard on public.job_applications;
+create trigger guard before insert or update on public.job_applications for each row execute function public.guard_job_applications();
 drop trigger if exists guard on public.professionals;
 create trigger guard before update on public.professionals for each row execute function public.guard_professionals();
 
@@ -550,6 +577,16 @@ create policy "members report" on public.alerts for insert to authenticated
   with check (public.is_staff() or public.current_member_id() is not null);
 create policy "staff decide" on public.alerts for update to authenticated using (public.is_staff());
 create policy "staff delete" on public.alerts for delete to authenticated using (public.is_staff());
+
+-- Job applications: the applicant, the member who posted the job, and staff.
+create policy "own, poster or staff read" on public.job_applications for select to authenticated
+  using (public.is_staff() or member_id = public.current_member_id()
+         or exists (select 1 from jobs j where j.id = job_applications.data ->> 'jobId' and j.member_id = public.current_member_id()));
+create policy "members apply" on public.job_applications for insert to authenticated
+  with check (public.is_staff() or public.current_member_id() is not null);
+create policy "poster or staff update" on public.job_applications for update to authenticated
+  using (public.is_staff() or exists (select 1 from jobs j where j.id = job_applications.data ->> 'jobId' and j.member_id = public.current_member_id()));
+create policy "staff delete" on public.job_applications for delete to authenticated using (public.is_staff());
 
 -- Staff accounts: visible to staff; only master admins change them.
 create policy "staff read" on public.staff for select to authenticated using (public.is_staff());
@@ -675,6 +712,13 @@ create policy "members replace own documents" on storage.objects for update to a
 create policy "own or commission read documents" on storage.objects for select to authenticated
   using (bucket_id = 'documents' and ((storage.foldername(name))[1] = public.current_member_id() or public.is_commission()));
 
+-- CVs sent with job applications (documents/<member id>/jobs/<application id>/...) can be read by the job's poster.
+drop policy if exists "job posters read applicants' CVs" on storage.objects;
+create policy "job posters read applicants' CVs" on storage.objects for select to authenticated
+  using (bucket_id = 'documents' and (storage.foldername(name))[2] = 'jobs'
+         and exists (select 1 from public.job_applications a join public.jobs j on j.id = a.data ->> 'jobId'
+                     where a.id = (storage.foldername(name))[3] and j.member_id = public.current_member_id()));
+
 -- Finished documents (certificates, letters) the Commission issues go in an "issued" folder.
 drop policy if exists "commission upload issued documents" on storage.objects;
 drop policy if exists "commission remove issued documents" on storage.objects;
@@ -764,7 +808,10 @@ begin
   ), '[]'::jsonb);
 end $$;
 
-create or replace function public.offer_referral(p_referral text, p_price numeric, p_pro_bono boolean, p_note text)
+-- Hourly offers: the total is the rate times the estimated hours.
+drop function if exists public.offer_referral(text, numeric, boolean, text);
+create or replace function public.offer_referral(p_referral text, p_price numeric, p_pro_bono boolean, p_note text,
+                                                 p_hours numeric default null, p_rate numeric default null)
 returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -787,11 +834,17 @@ begin
   if coalesce(p_pro_bono, false) then
     if public.pro_bono_used(pro) >= public.pro_bono_per_year() then raise exception 'PRO_BONO_LIMIT'; end if;
     v_price := 0;
-  elsif v_price <= 0 then
-    raise exception 'PRICE_REQUIRED';
+  else
+    if p_hours is not null or p_rate is not null then
+      if coalesce(p_hours, 0) <= 0 or coalesce(p_rate, 0) <= 0 or p_hours > 500 then raise exception 'PRICE_REQUIRED'; end if;
+      v_price := round(p_rate * p_hours, 2);
+    end if;
+    if v_price <= 0 then raise exception 'PRICE_REQUIRED'; end if;
   end if;
   v_offer := jsonb_build_object(
     'professionalId', pro, 'at', now(), 'price', v_price, 'proBono', coalesce(p_pro_bono, false),
+    'hours', case when coalesce(p_pro_bono, false) then null else p_hours end,
+    'rate', case when coalesce(p_pro_bono, false) then null else p_rate end,
     'note', left(coalesce(p_note, ''), 500), 'status', 'pending',
     'fullName', p.data -> 'fullName', 'firm', p.data -> 'firm', 'city', p.data -> 'city',
     'yearsExperience', p.data -> 'yearsExperience', 'regulator', p.data -> 'regulator',
@@ -997,7 +1050,7 @@ revoke execute on function public.member_directory() from public, anon;
 revoke execute on function public.professional_directory() from public, anon;
 revoke execute on function public.professional_requests() from public, anon;
 revoke execute on function public.my_clients() from public, anon;
-revoke execute on function public.offer_referral(text, numeric, boolean, text) from public, anon;
+revoke execute on function public.offer_referral(text, numeric, boolean, text, numeric, numeric) from public, anon;
 revoke execute on function public.decline_referral(text) from public, anon;
 revoke execute on function public.choose_offer(text, text, jsonb) from public, anon;
 revoke execute on function public.complete_referral(text) from public, anon;
@@ -1010,7 +1063,7 @@ declare t text;
 begin
   foreach t in array array[
     'members', 'jobs', 'businesses', 'consular_cases', 'referrals', 'events', 'news',
-    'youth_posts', 'chat_messages', 'reports', 'broadcasts', 'site_settings', 'audit_log', 'staff', 'professionals', 'alerts'
+    'youth_posts', 'chat_messages', 'reports', 'broadcasts', 'site_settings', 'audit_log', 'staff', 'professionals', 'alerts', 'job_applications'
   ] loop
     begin
       execute format('alter publication supabase_realtime add table public.%I', t);

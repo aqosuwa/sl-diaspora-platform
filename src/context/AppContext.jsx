@@ -60,6 +60,7 @@ function withMasterDefaults(st) {
   if (!out.auditLog) out.auditLog = [];
   if (!out.broadcasts) out.broadcasts = [];
   if (!out.alerts) out.alerts = [];
+  if (!out.jobApplications) out.jobApplications = [];
   if (!out.youthPosts) out.youthPosts = seedYouthPosts;
   // Bring saved professionals up to date with the fuller profiles (fees,
   // regulator, languages), keeping decisions already made about them.
@@ -654,10 +655,10 @@ export function AppProvider({ children }) {
       // In backend mode these run inside the database (see referralRpc); in
       // local mode the same rules are applied here.
       refreshProfessionalReferrals: refreshPro,
-      async offerReferral(referralId, proId, { price, proBono, note }) {
+      async offerReferral(referralId, proId, { price, proBono, note, rate, hours }) {
         if (backendEnabled) {
           try {
-            await referralRpc.offer(referralId, Number(price) || 0, proBono, note);
+            await referralRpc.offer(referralId, Number(price) || 0, proBono, note, hours, rate);
             await refreshPro();
             return { ok: true };
           } catch (e) {
@@ -679,6 +680,7 @@ export function AppProvider({ children }) {
           const at = new Date().toISOString();
           const offer = {
             professionalId: proId, at, price: proBono ? 0 : Number(price), proBono: !!proBono, note: note || "", status: "pending",
+            ...(!proBono && hours > 0 && rate > 0 ? { hours: Number(hours), rate: Number(rate) } : {}),
             fullName: pro.fullName, firm: pro.firm, city: pro.city, yearsExperience: pro.yearsExperience,
             regulator: pro.regulator, standardFee: pro.standardFee, feeUnit: pro.feeUnit,
           };
@@ -813,6 +815,19 @@ export function AppProvider({ children }) {
       },
 
       // ---------- jobs & businesses (member-facing submit) ----------
+      // A full job application (cover letter, CV...). Also counts the member as an applicant on the job.
+      submitJobApplication(memberId, application) {
+        const a = { ...application, memberId, status: "Submitted", submittedAt: new Date().toISOString() };
+        update("jobApplications", (list) => [a, ...(list || [])]);
+        update("jobs", (list) =>
+          list.map((j) => (j.id === application.jobId && !j.applicants?.includes(memberId) ? { ...j, applicants: [...(j.applicants || []), memberId] } : j))
+        );
+        return a;
+      },
+      // The job's poster (or staff) moves an application along.
+      setJobApplicationStatus(id, status) {
+        update("jobApplications", (list) => (list || []).map((a) => (a.id === id ? { ...a, status, statusAt: new Date().toISOString() } : a)));
+      },
       applyToJob(jobId, memberId) {
         update("jobs", (list) =>
           list.map((j) =>

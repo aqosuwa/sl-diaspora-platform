@@ -46,7 +46,8 @@ export default function ProRequests() {
   const { actions } = useApp();
   const { pro, views, feePercent, proBonoPerYear, used } = useProData();
   const [offering, setOffering] = useState(null);
-  const [price, setPrice] = useState("");
+  const [rate, setRate] = useState("");
+  const [hours, setHours] = useState("1");
   const [proBono, setProBono] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -62,11 +63,13 @@ export default function ProRequests() {
   const clients = views.filter((v) => v.matchedToMe);
   const list = { new: fresh, waiting, closed }[tab];
   const canProBono = used < proBonoPerYear;
-  const split = !proBono && Number(price) > 0 ? feeSplit(price, feePercent) : null;
+  const price = Math.round(Number(rate) * Number(hours) * 100) / 100 || 0;
+  const split = !proBono && price > 0 ? feeSplit(price, feePercent) : null;
 
   function openOffer(v) {
     setOffering(v);
-    setPrice(String(v.myOffer && !v.myOffer.proBono ? v.myOffer.price : pro.platformFee || ""));
+    setRate(String(v.myOffer && !v.myOffer.proBono ? v.myOffer.rate || v.myOffer.price : pro.platformFee || ""));
+    setHours(String(v.myOffer?.hours || 1));
     setProBono(v.myOffer ? !!v.myOffer.proBono : v.hardship && canProBono);
     setNote(v.myOffer?.note || "");
     setError("");
@@ -74,8 +77,12 @@ export default function ProRequests() {
 
   async function sendOffer(e) {
     e.preventDefault();
+    if (!proBono && !(Number(hours) > 0)) {
+      setError("Enter how many hours you expect it to take.");
+      return;
+    }
     setBusy(true);
-    const res = await actions.offerReferral(offering.id, pro.id, { price, proBono, note });
+    const res = await actions.offerReferral(offering.id, pro.id, { price, proBono, note, rate: Number(rate), hours: Number(hours) });
     setBusy(false);
     if (res.error) setError(res.error);
     else setOffering(null);
@@ -155,7 +162,7 @@ export default function ProRequests() {
                     ? v.myOffer.status === "not chosen"
                       ? "The member chose another professional."
                       : "This request was closed."
-                    : <>You offered {v.myOffer.proBono ? <strong>pro bono (free)</strong> : <strong>£{Number(v.myOffer.price).toFixed(2)}</strong>}. Waiting for the member to choose.</>}
+                    : <>You offered {v.myOffer.proBono ? <strong>pro bono (free)</strong> : <strong>£{Number(v.myOffer.price).toFixed(2)}{v.myOffer.hours ? ` (£${Number(v.myOffer.rate).toFixed(2)}/hr × ${v.myOffer.hours} hrs)` : ""}</strong>}. Waiting for the member to choose.</>}
                 </p>
               )}
               {v.status !== "Closed" && verified && (
@@ -185,13 +192,18 @@ export default function ProRequests() {
               </span>
             </label>
             {!proBono && (
-              <Field label="Your Diaspora Connect price (£)" hint={pro.standardFee ? `Your usual price is £${pro.standardFee} ${pro.feeUnit || ""}.` : undefined}>
-                <Input type="number" min="1" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
-              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Hourly rate (£)" hint={pro.standardFee ? `Your usual rate is £${pro.standardFee} an hour.` : undefined}>
+                  <Input type="number" min="1" step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} />
+                </Field>
+                <Field label="Estimated hours" hint="How long you expect this to take.">
+                  <Input type="number" min="0.5" step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} />
+                </Field>
+              </div>
             )}
             {split && (
               <p className="text-xs text-muted">
-                The member pays £{Number(price).toFixed(2)}. You receive <strong className="text-charcoal">£{split.payout.toFixed(2)}</strong> after the {feePercent}% service fee.
+                £{Number(rate).toFixed(2)} an hour × {hours} {Number(hours) === 1 ? "hour" : "hours"}: the member pays <strong className="text-charcoal">£{price.toFixed(2)}</strong> upfront. You receive <strong className="text-charcoal">£{split.payout.toFixed(2)}</strong> after the {feePercent}% service fee.
               </p>
             )}
             <Field label="Message to the member (optional)">

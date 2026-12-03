@@ -19,6 +19,7 @@ export const TABLES = [
   { key: "auditLog", table: "audit_log", order: "desc", appendOnly: true },
   { key: "broadcasts", table: "broadcasts", order: "desc" },
   { key: "alerts", table: "alerts", order: "desc", owner: (a) => a.memberId },
+  { key: "jobApplications", table: "job_applications", order: "desc", owner: (a) => a.memberId },
 ];
 
 export const TABLE_BY_NAME = Object.fromEntries(TABLES.map((t) => [t.table, t]));

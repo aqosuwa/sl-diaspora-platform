@@ -24,7 +24,7 @@ export default function ProProfile() {
     yearsExperience: pro?.yearsExperience || "",
     standardFee: pro?.standardFee || "",
     platformFee: pro?.platformFee || "",
-    feeUnit: pro?.feeUnit || "per consultation",
+    feeUnit: "per hour",
     availability: pro?.availability || "available",
   }));
   const [saved, setSaved] = useState(false);
@@ -36,8 +36,8 @@ export default function ProProfile() {
   function save(e) {
     e.preventDefault();
     setError("");
-    if (!(Number(f.platformFee) > 0)) return setError("Enter your Diaspora Connect price.");
-    if (Number(f.standardFee) && Number(f.platformFee) > Number(f.standardFee)) return setError("Your Diaspora Connect price should be lower than your usual price.");
+    if (!(Number(f.platformFee) > 0)) return setError("Enter your Diaspora Connect hourly rate.");
+    if (Number(f.standardFee) && Number(f.platformFee) > Number(f.standardFee)) return setError("Your Diaspora Connect hourly rate should be lower than your usual hourly rate.");
     actions.updateProfessionalProfile(pro.id, {
       ...f,
       specialisms: list(f.specialisms),
@@ -77,12 +77,11 @@ export default function ProProfile() {
             <div className="mt-4 space-y-4">
               <Field label="Specialisms" hint="Separate with commas."><Input value={f.specialisms} onChange={(e) => set("specialisms", e.target.value)} /></Field>
               <Field label="About you"><Textarea rows={3} value={f.bio} onChange={(e) => set("bio", e.target.value)} /></Field>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Field label="Usual price (£)"><Input type="number" min="0" value={f.standardFee} onChange={(e) => set("standardFee", e.target.value)} /></Field>
-                <Field label="Diaspora Connect price (£)"><Input type="number" min="0" value={f.platformFee} onChange={(e) => set("platformFee", e.target.value)} /></Field>
-                <Field label="Charged"><Input value={f.feeUnit} onChange={(e) => set("feeUnit", e.target.value)} /></Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Usual hourly rate (£)"><Input type="number" min="0" value={f.standardFee} onChange={(e) => set("standardFee", e.target.value)} /></Field>
+                <Field label="Diaspora Connect hourly rate (£)"><Input type="number" min="0" value={f.platformFee} onChange={(e) => set("platformFee", e.target.value)} /></Field>
               </div>
-              {split && <p className="text-xs text-muted">You receive £{split.payout.toFixed(2)} per booking after the {feePercent}% service fee.</p>}
+              {split && <p className="text-xs text-muted">You receive £{split.payout.toFixed(2)} per hour after the {feePercent}% service fee. With each offer you say how many hours you expect, and the member pays the total upfront.</p>}
             </div>
             {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
             <div className="mt-5 flex items-center justify-end gap-3">

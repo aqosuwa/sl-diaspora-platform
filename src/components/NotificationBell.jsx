@@ -81,6 +81,14 @@ export function useNotifications() {
     (state.broadcasts || [])
       .filter((b) => audienceMatches(b, currentMember))
       .forEach((b) => items.push({ id: `bc:${b.id}`, kind: "broadcast", at: b.at, title: b.title, body: b.body, to: "/dashboard" }));
+    // Job applications: status changes for the applicant, new applications for the poster.
+    const myJobs = new Set((state.jobs || []).filter((j) => j.postedBy === currentMember.id).map((j) => j.id));
+    (state.jobApplications || []).forEach((a) => {
+      if (a.memberId === currentMember.id && a.statusAt && a.status !== "Submitted")
+        items.push({ id: `japp:${a.id}:${a.status}`, kind: "job", at: a.statusAt, title: `${a.jobTitle}: ${a.status}`, body: `Your application to ${a.company} has been updated.`, to: "/jobs" });
+      if (myJobs.has(a.jobId) && a.memberId !== currentMember.id)
+        items.push({ id: `jnew:${a.id}`, kind: "job", at: a.submittedAt, title: `New application: ${a.jobTitle}`, body: `${a.fullName} applied.`, to: "/jobs" });
+    });
     // Passport and ID expiry, and reminders sent by Commission staff.
     items.push(...expiryNotifications(currentMember));
     (currentMember.reminders || []).forEach((r) =>
@@ -93,10 +101,10 @@ export function useNotifications() {
     return items
       .filter((i) => new Date(i.at).getTime() >= cutoff)
       .sort((a, b) => new Date(b.at) - new Date(a.at));
-  }, [state.chatMessages, state.referrals, state.consularCases, state.broadcasts, state.members, state.alerts, currentMember]);
+  }, [state.chatMessages, state.referrals, state.consularCases, state.broadcasts, state.members, state.alerts, state.jobs, state.jobApplications, currentMember]);
 }
 
-const ICON = { mustsee: "star", referral: "shieldCheck", case: "passport", broadcast: "megaphone", expiry: "idcard", reminder: "bell", alert: "alert" };
+const ICON = { mustsee: "star", referral: "shieldCheck", case: "passport", broadcast: "megaphone", expiry: "idcard", reminder: "bell", alert: "alert", job: "briefcase" };
 
 export default function NotificationBell({ dark = false }) {
   const { currentMember } = useApp();

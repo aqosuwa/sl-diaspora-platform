@@ -102,8 +102,8 @@ export async function loadCollections(identity) {
 // ---------- referral actions (run inside the database) ----------
 
 export const referralRpc = {
-  offer: (id, price, proBono, note) =>
-    rpcJson("offer_referral", { p_referral: id, p_price: price, p_pro_bono: !!proBono, p_note: note || "" }),
+  offer: (id, price, proBono, note, hours, rate) =>
+    rpcJson("offer_referral", { p_referral: id, p_price: price, p_pro_bono: !!proBono, p_note: note || "", p_hours: hours || null, p_rate: rate || null }),
   decline: (id) => rpcJson("decline_referral", { p_referral: id }),
   choose: (id, professionalId, payment) =>
     rpcJson("choose_offer", { p_referral: id, p_professional: professionalId, p_payment: payment || null }),
@@ -424,4 +424,17 @@ export async function uploadIssuedDocument(caseItem, doc) {
 export async function removeIssuedDocument(path) {
   if (!path) return;
   await supabase.storage.from(DOC_BUCKET).remove([path]).catch(() => {});
+}
+
+// ---------- CVs sent with job applications ----------
+
+export async function uploadJobCv(memberId, applicationId, doc) {
+  const safe = (doc.name || "cv").replace(/[^\w.-]+/g, "_").slice(-80);
+  const path = `${memberId}/jobs/${applicationId}/${safe}`;
+  const blob = await dataUrlToBlob(doc.dataUrl);
+  const { error } = await supabase.storage.from(DOC_BUCKET).upload(path, blob, { contentType: doc.type || blob.type, upsert: true });
+  if (error) throw error;
+  // eslint-disable-next-line no-unused-vars
+  const { dataUrl, ...rest } = doc;
+  return { ...rest, storagePath: path };
 }

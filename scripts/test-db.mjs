@@ -247,6 +247,8 @@ await as(newbie, async () => {
 });
 await as(proSesay, async () => {
   ok(await fails(`select offer_referral('ref_t2', 0, true, '')`, /PRO_BONO_LIMIT/), "pro bono offers stop once the yearly quota is used");
+  const hourly = (await q(`select offer_referral('ref_t2', 999, false, '', 3, 45) as d`))[0].d.myOffer;
+  ok(hourly && Number(hourly.price) === 135 && Number(hourly.rate) === 45 && Number(hourly.hours) === 3, "hourly offers charge the rate times the estimated hours, whatever price is sent");
   await q(`select offer_referral('ref_t2', 140, false, '')`);
 });
 await db.query(`update site_settings set data = data || '{"proBonoPerYear":5}' where id='site'`);
@@ -353,6 +355,35 @@ await as(aminata, async () => {
 await as(newbie, async () => {
   ok((await q("select id from storage.objects where name='mem_1/case_iss/issued/certificate.pdf'")).length === 0, "other members can't see someone's issued document");
   ok(await fails(`insert into storage.objects (bucket_id, name) values ('documents', 'mem_1/case_iss/issued/fake.pdf')`), "members can't upload into someone else's issued folder");
+});
+
+// ---------------- Job applications ----------------
+// mem_2 (Mohamed) posts a job; the newbie applies.
+await db.exec(`begin; select set_config('app.trusted', 'on', true); insert into jobs (id, member_id, data) values ('job_apply', 'mem_2', '{"id":"job_apply","title":"Driver","status":"published","postedBy":"mem_2","applicants":[]}') on conflict (id) do nothing; commit;`);
+await as(newbie, async () => {
+  await q(`insert into job_applications (id, data) values ('japp_1', '{"id":"japp_1","jobId":"job_apply","coverLetter":"Hello","status":"Shortlisted"}')`);
+  const a = (await q("select member_id, data from job_applications where id='japp_1'"))[0];
+  ok(a.member_id === nm.id && a.data.status === "Submitted", "a job application is always the applicant's own and starts as Submitted");
+  ok(!(await fails(`insert into storage.objects (bucket_id, name) values ('documents', '${nm.id}/jobs/japp_1/cv.pdf')`)), "applicants upload their CV into their own folder");
+  await q(`update job_applications set data = data || '{"status":"Shortlisted"}' where id='japp_1'`);
+  ok((await q("select data->>'status' s from job_applications where id='japp_1'"))[0].s === "Submitted", "applicants can't change their own application's status");
+});
+const mohamed = await signup("m.bangura@example.com", { kind: "member" });
+{
+  await as(mohamed, async () => {
+    ok((await q("select id from job_applications where id='japp_1'")).length === 1, "the member who posted the job sees the application");
+    ok((await q(`select id from storage.objects where name='${nm.id}/jobs/japp_1/cv.pdf'`)).length === 1, "the job's poster can open the applicant's CV");
+    await q(`update job_applications set data = data || '{"status":"Shortlisted","coverLetter":"changed"}' where id='japp_1'`);
+    const d = (await q("select data from job_applications where id='japp_1'"))[0].data;
+    ok(d.status === "Shortlisted" && d.coverLetter === "Hello", "the poster can change only the status");
+  });
+}
+await as(aminata, async () => {
+  ok((await q("select id from job_applications where id='japp_1'")).length === 0, "other members can't see someone's job application");
+  ok((await q(`select id from storage.objects where name='${nm.id}/jobs/japp_1/cv.pdf'`)).length === 0, "other members can't open an applicant's CV");
+});
+await as(hawa, async () => {
+  ok((await q("select id from job_applications where id='japp_1'")).length === 1, "staff can see job applications");
 });
 
 // ---------------- Event flyers ----------------

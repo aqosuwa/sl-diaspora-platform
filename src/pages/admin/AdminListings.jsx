@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useApp } from "../../context/AppContext";
+import { ApplicationsModal } from "../../components/JobApplications";
 import PageHeader from "../../components/PageHeader";
 import Card from "../../components/Card";
 import StatusPill from "../../components/StatusPill";
@@ -30,6 +32,7 @@ function ModerationButtons({ status, onApprove, onReject }) {
 }
 
 export default function AdminListings() {
+  const [viewingApps, setViewingApps] = useState(null);
   const { state, actions } = useApp();
 
   function memberFor(id) {
@@ -62,6 +65,9 @@ export default function AdminListings() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
+                      <button onClick={() => setViewingApps(j)} className="text-xs font-semibold text-green hover:underline">
+                        Applications
+                      </button>
                       <StatusPill status={j.status} />
                       <ModerationButtons
                         status={j.status}
@@ -104,6 +110,7 @@ export default function AdminListings() {
           </div>
         </div>
       </div>
+      {viewingApps && <ApplicationsModal job={viewingApps} onClose={() => setViewingApps(null)} />}
     </div>
   );
 }

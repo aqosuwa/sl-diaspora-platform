@@ -164,7 +164,14 @@ function OfferCard({ offer, referral, onChoose }) {
           ) : (
             <>
               <p className="font-display text-xl font-semibold tracking-tight text-green-dark">{gbp(offer.price)}</p>
-              {usual > offer.price && <p className="text-[11px] text-muted">usually <span className="line-through">£{usual}</span></p>}
+              {offer.hours ? (
+                <>
+                  <p className="text-[11px] text-muted">{gbp(offer.rate)}/hr × {offer.hours} {offer.hours === 1 ? "hour" : "hours"} (estimated)</p>
+                  {usual > offer.rate && <p className="text-[11px] text-muted">usually <span className="line-through">£{usual}/hr</span></p>}
+                </>
+              ) : (
+                usual > offer.price && <p className="text-[11px] text-muted">usually <span className="line-through">£{usual}</span></p>
+              )}
             </>
           )}
         </div>

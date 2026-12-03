@@ -140,3 +140,11 @@ export const APPLICATION_DECLARATIONS = [
   "I consent to the Sierra Leone High Commission, UK storing and using the information and documents in this application, and sharing them with the relevant authorities in Sierra Leone, only to process this application.",
   "I understand that the application fee is non-refundable, including if I cancel my application or it is refused.",
 ];
+
+// A CV for a job application: private storage with the backend on, otherwise kept with the application.
+export async function saveJobCv(memberId, applicationId, prepared) {
+  const { backendEnabled } = await import("./supabase");
+  if (!backendEnabled) return prepared;
+  const { uploadJobCv } = await import("./remote");
+  return uploadJobCv(memberId, applicationId, prepared);
+}

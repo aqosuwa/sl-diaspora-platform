@@ -8,6 +8,7 @@ import Modal from "../../components/Modal";
 import ReportButton from "../../components/ReportButton";
 import { Field, Input, Select, Textarea } from "../../components/FormField";
 import PageHeader from "../../components/PageHeader";
+import { ApplyModal, ApplicationsModal, MyApplicationModal } from "../../components/JobApplications";
 
 const emptyJob = {
   title: "",
@@ -25,6 +26,9 @@ export default function Jobs() {
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyJob);
+  const [applying, setApplying] = useState(null); // job being applied for
+  const [viewingApps, setViewingApps] = useState(null); // my posted job whose applications I'm reading
+  const [myApp, setMyApp] = useState(null); // my own application
 
   const published = useMemo(
     () =>
@@ -92,7 +96,8 @@ export default function Jobs() {
           <EmptyState title="No jobs match these filters" body="Try a different city or category." />
         ) : (
           published.map((j) => {
-            const applied = j.applicants?.includes(currentMember.id);
+            const mine = (state.jobApplications || []).find((a) => a.jobId === j.id && a.memberId === currentMember.id);
+            const applied = !!mine || j.applicants?.includes(currentMember.id);
             return (
               <Card key={j.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -114,17 +119,22 @@ export default function Jobs() {
                       )}
                     </div>
                   </div>
-                  <button
-                    disabled={applied}
-                    onClick={() => actions.applyToJob(j.id, currentMember.id)}
-                    className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition ${
-                      applied
-                        ? "cursor-not-allowed bg-green-50 text-green"
-                        : "bg-green text-white hover:bg-green-dark"
-                    }`}
-                  >
-                    {applied ? "Applied ✓" : "Apply"}
-                  </button>
+                  <div className="flex flex-col items-end gap-1.5">
+                    <button
+                      disabled={applied}
+                      onClick={() => setApplying(j)}
+                      className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition ${
+                        applied ? "cursor-not-allowed bg-green-50 text-green" : "bg-green text-white hover:bg-green-dark"
+                      }`}
+                    >
+                      {applied ? "Applied ✓" : "Apply"}
+                    </button>
+                    {mine && (
+                      <button onClick={() => setMyApp(mine)} className="flex items-center gap-1.5 text-xs font-semibold text-green hover:underline">
+                        <StatusPill status={mine.status} /> View application
+                      </button>
+                    )}
+                  </div>
                 </div>
               </Card>
             );
@@ -137,19 +147,28 @@ export default function Jobs() {
           <h2 className="font-serif text-lg font-semibold text-charcoal">Jobs You've Posted</h2>
           <div className="mt-3 space-y-3">
             {myPosted.map((j) => (
-              <Card key={j.id} className="flex items-center justify-between">
+              <Card key={j.id} className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="font-medium text-charcoal">{j.title}</div>
                   <div className="text-xs text-muted">
                     {j.applicants?.length || 0} applicant(s)
                   </div>
                 </div>
-                <StatusPill status={j.status} />
+                <div className="flex items-center gap-3">
+                  <button onClick={() => setViewingApps(j)} className="rounded-full bg-green-dark px-4 py-2 text-xs font-semibold text-white hover:bg-green">
+                    View applications
+                  </button>
+                  <StatusPill status={j.status} />
+                </div>
               </Card>
             ))}
           </div>
         </div>
       )}
+
+      {applying && <ApplyModal job={applying} onClose={() => setApplying(null)} />}
+      {viewingApps && <ApplicationsModal job={viewingApps} onClose={() => setViewingApps(null)} />}
+      {myApp && <MyApplicationModal application={myApp} onClose={() => setMyApp(null)} />}
 
       <Modal open={open} onClose={() => setOpen(false)} title="Post a Job" wide>
         <form onSubmit={handlePost} className="grid gap-4 sm:grid-cols-2">

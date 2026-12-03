@@ -67,7 +67,7 @@ export default function ProfessionalCard({ pro, proBonoPerYear, onRequest }) {
                 )}
                 {saving > 0 && <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-gold-dark">Save {saving}%</span>}
               </p>
-              <p className="text-[11px] text-muted">{pro.feeUnit || "per consultation"}</p>
+              <p className="text-[11px] text-muted">{pro.feeUnit || "per hour"}</p>
             </>
           ) : (
             <p className="text-xs text-muted">Price agreed with you</p>
